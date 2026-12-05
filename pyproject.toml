@@ -15,7 +15,17 @@ dependencies = [
   "trimesh>=4.0",
   "shapely>=2.0",
   "mapbox-earcut>=2.0",
+  "torch>=2.2",
+  "torch-geometric>=2.4",
 ]
 
 [tool.vercel]
 entrypoint = "viz.app:app"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]

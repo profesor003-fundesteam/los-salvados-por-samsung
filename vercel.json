@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "env": {
+    "VERCEL_SUPPORT_LARGE_FUNCTIONS": "1"
+  },
+  "functions": {
+    "viz/app.py": {
+      "runtime": "python3.12",
+      "maxDuration": 60,
+      "excludeFiles": "{data/processed/**,tests/**,outputs/results/**,outputs/xai/**,wandb/**}"
+    }
+  }
+}
