@@ -120,12 +120,12 @@
     </div>
 
     <div class="corpus-text-filter">
-        <input type="search" id="filter-text" placeholder="Filtrar por nombre o fórmula…" aria-label="Filtrar moléculas" />
+        <input type="search" id="filter-text" placeholder="Filtrar por nombre o SMILES…" aria-label="Filtrar moléculas" />
     </div>
 
     <div id="library-by-family">
         {% for section in families %}
-        <details class="corpus-family-block" data-family="{{ section.family }}" {% if loop.first %}open{% endif %}>
+        <details class="corpus-family-block" data-family="{{ section.family }}">
             <summary class="corpus-family-toggle">
                 <span class="corpus-family-chevron" aria-hidden="true">
                     <i data-lucide="chevron-right"></i>
@@ -142,16 +142,15 @@
                     data-family="{{ c.family }}"
                     data-name="{{ c.name | lower }}"
                     data-formula="{{ (c.formula or '') | lower }}"
+                    data-smiles="{{ c.smiles | lower }}"
                 >
-                    <div class="corpus-mol-preview" data-smiles="{{ c.smiles }}" aria-hidden="true">
+                    <div class="corpus-mol-preview" data-cid="{{ c.id }}" aria-hidden="true">
                         <span class="corpus-mol-loading">Cargando 3D…</span>
                     </div>
                     <div class="card-header">
                         <h4>{{ c.name }}</h4>
                     </div>
-                    {% if c.formula %}
-                    <span class="formula-tag">{{ c.formula }}</span>
-                    {% endif %}
+                    <span class="smiles-tag" title="{{ c.smiles }}">{{ c.smiles | truncate(42, True, '...') }}</span>
                 </a>
                 {% endfor %}
                 </div>

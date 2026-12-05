@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from viz.config import STATIC_DIR
+from viz.config import PROJECT_ROOT, STATIC_DIR
 from viz.routes.api import router as api_router
 from viz.routes.views import router as views_router
 from viz.services.dashboard import xai_figures_dir
@@ -28,6 +28,11 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount(
+    "/library",
+    StaticFiles(directory=str(PROJECT_ROOT / "public" / "library")),
+    name="library",
+)
 app.include_router(views_router)
 app.include_router(api_router)
 

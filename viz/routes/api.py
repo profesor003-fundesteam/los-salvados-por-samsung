@@ -25,6 +25,7 @@ Endpoints (montados bajo ``/api``):
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from viz.config import TASK_NAMES
@@ -235,12 +236,15 @@ def get_mol3d(smiles: str):
     block = smiles_to_mol_block(smiles)
     if sdf is None and block is None:
         raise HTTPException(400, f"No se pudo generar 3D para: {smiles}")
-    return {
-        "smiles": smiles,
-        "sdf": sdf,
-        "mol_block": block,
-        "format": "sdf" if sdf else "mol",
-    }
+    return JSONResponse(
+        {
+            "smiles": smiles,
+            "sdf": sdf,
+            "mol_block": block,
+            "format": "sdf" if sdf else "mol",
+        },
+        headers={"Cache-Control": "public, max-age=86400, s-maxage=86400"},
+    )
 
 
 @router.get("/pubchem/random")

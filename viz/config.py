@@ -21,7 +21,7 @@ CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
 MODEL_PATH = PROJECT_ROOT / "outputs" / "models" / "best_gin_model.pt"
 CORPUS_DIR = Path(__file__).resolve().parent / "data"
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_DIR = PROJECT_ROOT / "public" / "static"
 
 TOXICITY_PROFILE_CSV = PROJECT_ROOT / "outputs" / "reports" / "panama_pesticides_profile.csv"
 PANAMA_CIDS_CSV = PROJECT_ROOT / "data" / "raw" / "pubchem_panama_cids.csv"
