@@ -43,6 +43,6 @@ viz:
 
 # Asistente TECNOMOL (Gemini). La API key NO va aquí: solo GEMINI_API_KEY en el entorno / Vercel.
 chat:
-  model: gemini-4-neon
+  model: gemini-4-hydrogen
   thinking_level: medium
   max_output_tokens: 1024
