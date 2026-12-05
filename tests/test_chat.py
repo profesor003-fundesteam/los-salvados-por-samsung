@@ -84,9 +84,9 @@ def test_extract_smiles_ignores_spanish_words():
 
 def test_search_library_allows_smiles(session: ToolSession):
     result = search_library("atrazina", session=session)
-    assert "compounds" in result
-    assert result["count"] == len(result["compounds"])
-    for row in result["compounds"]:
+    assert "hits" in result
+    assert result["n"] == len(result["hits"])
+    for row in result["hits"]:
         assert row["smiles"] in session.allowed_smiles
 
 
@@ -131,7 +131,7 @@ def test_prediction_cap(session: ToolSession):
     with patch("viz.services.inference.model_available", return_value=True), patch(
         "viz.services.inference.predict", return_value=fake
     ):
-        for _ in range(3):
+        for _ in range(2):
             assert "error" not in predict_toxicity("CCO", session=session)
         capped = predict_toxicity("CCO", session=session)
     assert "error" in capped
@@ -149,7 +149,8 @@ def test_show_molecules_builds_href_and_rejects_invented(session: ToolSession):
     )
     assert out["shown"] == 1
     assert out["rejected"] == 1
-    card = out["molecules"][0]
+    assert out["names"] == ["Etanol"]
+    card = session.molecules[0]
     assert card["href"].startswith("/analyze?")
     assert "smiles=" in card["href"]
     assert card["href"] == analyze_href(card["smiles"], name="Etanol", family="Otros")
@@ -187,10 +188,16 @@ class _FakeInteractions:
         self._script = list(script)
 
     def create(self, **kwargs):
-        assert kwargs.get("store") is False
+        assert kwargs.get("store") is True
         if not self._script:
             raise RuntimeError("script vacío")
-        return self._script.pop(0)
+        item = self._script.pop(0)
+        if getattr(item, "id", None) is None:
+            item.id = f"fake-{len(self._script)}"
+        return item
+
+    def delete(self, _interaction_id):
+        return None
 
 
 class _FakeClient:

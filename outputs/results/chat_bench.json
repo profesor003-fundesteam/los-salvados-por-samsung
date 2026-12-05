@@ -1,0 +1,27 @@
+{
+  "static": {
+    "system_chars": 651,
+    "tools_chars": 1119,
+    "system_approx_tokens": 162,
+    "tools_approx_tokens": 279
+  },
+  "runs": [
+    {
+      "model": "gemini-4-hydrogen",
+      "thinking": "low",
+      "max_out": 4096,
+      "prompt": "caso",
+      "ok": false,
+      "empty_reply": true,
+      "error": null,
+      "seconds": 30.45,
+      "in": 4486,
+      "out": 357,
+      "thought": 424,
+      "tools": 0,
+      "total": 5267,
+      "reply_preview": "El modelo no devolvió texto (suele pasar si se agota el cupo de tokens en el thinking). Probá de nuevo; si sigue falland…",
+      "n_molecules": 0
+    }
+  ]
+}

@@ -3,12 +3,16 @@
 Gemini solo propone llamadas; este módulo busca en la biblioteca, resuelve
 nombres en PubChem, predice con el GIN y arma tarjetas con enlace a ``/analyze``.
 La API key de Gemini nunca pasa por aquí.
+
+Las declaraciones y resultados van compactos a propósito: cada vuelta de tools
+cuenta como tokens de entrada.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -16,32 +20,22 @@ from urllib.parse import quote
 from viz.config import TASK_DESCRIPTIONS, TASK_NAMES
 from viz.services.library import list_by_family
 
-MAX_LIBRARY_HITS = 8
-MAX_PUBCHEM_HITS = 3
-MAX_PREDICTIONS = 3
-MAX_MOLECULE_CARDS = 4
+MAX_LIBRARY_HITS = 4
+MAX_PUBCHEM_HITS = 2
+MAX_PREDICTIONS = 2
+MAX_MOLECULE_CARDS = 3
 
-# Declaraciones para la Interactions API (type=function).
+# Declaraciones cortas (type=function) — menos tokens de entrada por request.
 TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "search_library",
-        "description": (
-            "Busca plaguicidas ya cargados en la biblioteca del visor TECNOMOL "
-            "por nombre o familia química (organofosforados, carbamatos, triazinas, "
-            "azoles, piretroides, herbicidas). Preferí esta herramienta antes que PubChem."
-        ),
+        "description": "Busca en la biblioteca del visor por nombre o familia (azoles, organofosforados, etc.).",
         "parameters": {
             "type": "object",
             "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "Nombre parcial o familia (p. ej. atrazina, azoles).",
-                },
-                "family": {
-                    "type": "string",
-                    "description": "Filtro opcional de familia en español o inglés.",
-                },
+                "query": {"type": "string"},
+                "family": {"type": "string"},
             },
             "required": ["query"],
         },
@@ -49,49 +43,27 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "lookup_compound",
-        "description": (
-            "Resuelve un nombre de compuesto en PubChem cuando no está en la biblioteca. "
-            "Devuelve hasta 3 candidatos con SMILES. Usá solo si search_library no alcanza."
-        ),
+        "description": "Resuelve un nombre en PubChem si no está en la biblioteca (máx. 2).",
         "parameters": {
             "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string",
-                    "description": "Nombre común o IUPAC del compuesto.",
-                },
-            },
+            "properties": {"name": {"type": "string"}},
             "required": ["name"],
         },
     },
     {
         "type": "function",
         "name": "predict_toxicity",
-        "description": (
-            "Corre el modelo GIN del proyecto sobre un SMILES ya conocido "
-            "(biblioteca, PubChem, mensaje del usuario o molécula en pantalla). "
-            "Devuelve 12 probabilidades Tox21, nivel de riesgo y top dianas. "
-            "Máximo 3 predicciones por mensaje."
-        ),
+        "description": "Predice Tox21 (GIN) sobre un SMILES ya conocido. Máx. 2 por mensaje.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "smiles": {
-                    "type": "string",
-                    "description": "SMILES canónico o el que devolvió una búsqueda previa.",
-                },
-            },
+            "properties": {"smiles": {"type": "string"}},
             "required": ["smiles"],
         },
     },
     {
         "type": "function",
         "name": "show_molecules",
-        "description": (
-            "Muestra al usuario hasta 4 tarjetas clicables que abren el análisis "
-            "en /analyze. Solo SMILES ya permitidos (búsqueda, PubChem, usuario o contexto). "
-            "Llamá esto antes de cerrar cuando propongas moléculas para analizar."
-        ),
+        "description": "Muestra hasta 3 tarjetas con enlace a /analyze. Solo SMILES ya conocidos.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -103,10 +75,7 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
                             "smiles": {"type": "string"},
                             "name": {"type": "string"},
                             "family": {"type": "string"},
-                            "reason": {
-                                "type": "string",
-                                "description": "Por qué encaja en el caso del usuario (una frase).",
-                            },
+                            "reason": {"type": "string"},
                         },
                         "required": ["smiles", "reason"],
                     },
@@ -116,6 +85,9 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         },
     },
 ]
+
+# Lista corta para el system prompt (sin descripciones largas).
+TASK_NAMES_SHORT = ", ".join(TASK_NAMES)
 
 
 def risk_level(max_prob: float) -> str:
@@ -137,8 +109,6 @@ def analyze_href(smiles: str, name: str = "", family: str = "") -> str:
 
 
 def _fold(text: str) -> str:
-    import unicodedata
-
     folded = unicodedata.normalize("NFD", str(text).lower())
     return "".join(c for c in folded if unicodedata.category(c) != "Mn")
 
@@ -161,8 +131,6 @@ def _library_compounds() -> list[dict[str, Any]]:
     return rows
 
 
-# Tokens con pinta de SMILES (no palabras en español).
-# Exige dígito o puntuación estructural: "Puedes"/"neurologia" no matchean.
 _SMILES_TOKEN = re.compile(
     r"(?<![A-Za-z0-9])("
     r"(?:Cl|Br|Si|Na|Ca|Fe|Zn|Cu|Se|As|B|C|N|O|P|S|F|I|H|c|n|o|s|p)"
@@ -192,7 +160,6 @@ def extract_smiles_from_text(text: str) -> list[str]:
 
 
 def _looks_like_smiles(token: str) -> bool:
-    """Filtro previo a RDKit: evita parsear lenguaje natural (y su ruido en logs)."""
     if len(token) < 5:
         return False
     if token.isalpha():
@@ -228,7 +195,6 @@ class ToolSession:
     """Estado por mensaje: allowlist de SMILES, predicciones y tarjetas."""
 
     allowed_smiles: set[str] = field(default_factory=set)
-    # smiles canónico → metadatos conocidos
     meta_by_smiles: dict[str, dict[str, Any]] = field(default_factory=dict)
     predictions_by_smiles: dict[str, dict[str, Any]] = field(default_factory=dict)
     prediction_count: int = 0
@@ -252,7 +218,6 @@ class ToolSession:
         canon = canonicalize_smiles(smiles)
         if canon and canon in self.allowed_smiles:
             return canon
-        # También aceptar el string original si ya estaba (mismo canónico)
         if smiles.strip() in self.allowed_smiles:
             return smiles.strip()
         return None
@@ -298,28 +263,23 @@ def search_library(query: str, family: str | None = None, *, session: ToolSessio
         hits.append({
             "name": row.get("name") or "",
             "family": row.get("family") or "",
-            "formula": row.get("formula") or "",
             "smiles": canon,
         })
         if len(hits) >= MAX_LIBRARY_HITS:
             break
-    return {"compounds": hits, "count": len(hits)}
+    return {"n": len(hits), "hits": hits}
 
 
 def lookup_compound(name: str, *, session: ToolSession) -> dict[str, Any]:
     name = (name or "").strip()
     if not name:
-        return {"compounds": [], "count": 0, "error": "Nombre vacío."}
+        return {"n": 0, "hits": [], "error": "Nombre vacío."}
     try:
         from viz.services.pubchem import search_compounds
 
         raw = search_compounds(name, limit=MAX_PUBCHEM_HITS)
     except Exception:
-        return {
-            "compounds": [],
-            "count": 0,
-            "error": "PubChem no respondió a tiempo. Probá con la biblioteca o un SMILES.",
-        }
+        return {"n": 0, "hits": [], "error": "PubChem no respondió."}
 
     hits: list[dict[str, Any]] = []
     for row in raw[:MAX_PUBCHEM_HITS]:
@@ -332,46 +292,29 @@ def lookup_compound(name: str, *, session: ToolSession) -> dict[str, Any]:
         )
         if not canon:
             continue
-        hits.append({
-            "name": row.get("name") or name,
-            "formula": row.get("formula") or "",
-            "smiles": canon,
-            "cid": row.get("cid"),
-        })
-    return {"compounds": hits, "count": len(hits)}
+        hits.append({"name": row.get("name") or name, "smiles": canon})
+    return {"n": len(hits), "hits": hits}
 
 
 def predict_toxicity(smiles: str, *, session: ToolSession) -> dict[str, Any]:
     canon = session.is_allowed(smiles)
     if not canon:
-        # Permitir si RDKit valida y es el mismo que el usuario acaba de pegar en allowlist seed
         maybe = canonicalize_smiles(smiles)
         if maybe and maybe in session.allowed_smiles:
             canon = maybe
         else:
-            return {
-                "error": (
-                    "SMILES no permitido. Primero buscá el compuesto con search_library "
-                    "o lookup_compound, o usá un SMILES que el usuario haya escrito."
-                ),
-            }
+            return {"error": "SMILES no permitido. Usá search_library/lookup o un SMILES del usuario."}
 
     if session.prediction_count >= MAX_PREDICTIONS:
-        return {
-            "error": f"Límite de {MAX_PREDICTIONS} predicciones por mensaje alcanzado.",
-            "smiles": canon,
-        }
+        return {"error": f"Límite de {MAX_PREDICTIONS} predicciones por mensaje.", "smiles": canon}
 
     try:
         from viz.services.inference import model_available, predict
     except Exception as exc:
-        return {"error": f"No se pudo cargar el módulo de inferencia: {exc.__class__.__name__}."}
+        return {"error": f"Inferencia no disponible: {exc.__class__.__name__}."}
 
     if not model_available():
-        return {
-            "error": "El modelo GIN no está disponible en este servidor.",
-            "smiles": canon,
-        }
+        return {"error": "Modelo GIN no disponible.", "smiles": canon}
 
     try:
         preds = predict(canon)
@@ -379,30 +322,34 @@ def predict_toxicity(smiles: str, *, session: ToolSession) -> dict[str, Any]:
         return {"error": str(exc) or "Error al predecir.", "smiles": canon}
 
     if not preds:
-        return {"error": "SMILES inválido para el modelo.", "smiles": canon}
+        return {"error": "SMILES inválido.", "smiles": canon}
 
     session.prediction_count += 1
     max_p = max(preds.values()) if preds else 0.0
     risk = risk_level(max_p)
     top = sorted(preds.items(), key=lambda kv: kv[1], reverse=True)[:3]
     top_tasks = [
-        {
-            "task": name,
-            "description": TASK_DESCRIPTIONS.get(name, ""),
-            "probability": round(prob, 4),
-        }
+        {"task": name, "p": round(prob, 3)}
         for name, prob in top
     ]
-    payload = {
+    # Guardamos el detalle completo en sesión; al modelo solo le mandamos el resumen.
+    full = {
         "smiles": canon,
         "predictions": {k: round(v, 4) for k, v in preds.items()},
         "risk": risk,
         "max_probability": round(max_p, 4),
-        "top_tasks": top_tasks,
+        "top_tasks": [
+            {
+                "task": name,
+                "description": TASK_DESCRIPTIONS.get(name, ""),
+                "probability": round(prob, 4),
+            }
+            for name, prob in top
+        ],
         "meta": session.meta_by_smiles.get(canon, {}),
     }
-    session.predictions_by_smiles[canon] = payload
-    return payload
+    session.predictions_by_smiles[canon] = full
+    return {"smiles": canon, "risk": risk, "top": top_tasks}
 
 
 def show_molecules(items: list[dict[str, Any]] | None, *, session: ToolSession) -> dict[str, Any]:
@@ -422,13 +369,13 @@ def show_molecules(items: list[dict[str, Any]] | None, *, session: ToolSession) 
         meta = session.meta_by_smiles.get(canon, {})
         name = str(raw.get("name") or meta.get("name") or "Compuesto").strip() or "Compuesto"
         family = str(raw.get("family") or meta.get("family") or "").strip()
-        reason = str(raw.get("reason") or "").strip() or "Candidato para analizar en el visor."
+        reason = str(raw.get("reason") or "").strip() or "Candidato para analizar."
         pred = session.predictions_by_smiles.get(canon, {})
         card = {
-            "name": name[:120],
-            "family": family[:80],
+            "name": name[:80],
+            "family": family[:40],
             "smiles": canon,
-            "reason": reason[:280],
+            "reason": reason[:160],
             "href": analyze_href(canon, name=name, family=family),
         }
         if pred.get("risk"):
@@ -441,7 +388,7 @@ def show_molecules(items: list[dict[str, Any]] | None, *, session: ToolSession) 
     return {
         "shown": len(cards),
         "rejected": rejected,
-        "molecules": cards,
+        "names": [c["name"] for c in cards],
     }
 
 
@@ -466,11 +413,8 @@ def dispatch_tool(name: str, arguments: dict[str, Any] | None, session: ToolSess
 
 
 def tool_result_payload(result: dict[str, Any]) -> list[dict[str, str]]:
-    """Formato Interactions API para function_result."""
-    return [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]
+    return [{"type": "text", "text": json.dumps(result, ensure_ascii=False, separators=(",", ":"))}]
 
 
-# Export útil para el prompt
-TASK_BLURB = "\n".join(
-    f"- {name}: {TASK_DESCRIPTIONS.get(name, '')}" for name in TASK_NAMES
-)
+# Compat: tests / imports antiguos
+TASK_BLURB = TASK_NAMES_SHORT

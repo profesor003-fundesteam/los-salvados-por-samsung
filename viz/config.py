@@ -57,6 +57,33 @@ def _load_yaml() -> dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
+def load_dotenv(path: Path | None = None) -> None:
+    """Carga ``.env`` local sin pisar variables ya definidas (p. ej. Vercel)."""
+    env_path = path or (PROJECT_ROOT / ".env")
+    if not env_path.is_file():
+        return
+    try:
+        text = env_path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if not key or key in os.environ:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        os.environ[key] = value
+
+
+# Local: permite GEMINI_* desde ``.env`` sin export manual.
+load_dotenv()
+
+
 def _viz_cfg() -> dict[str, Any]:
     return _load_yaml().get("viz", {})
 
@@ -78,7 +105,7 @@ def chat_model() -> str:
     return (
         os.environ.get("GEMINI_MODEL")
         or _chat_cfg().get("model")
-        or "gemini-4-neon"
+        or "gemini-4-hydrogen"
     )
 
 
@@ -86,10 +113,10 @@ def chat_thinking_level() -> str:
     level = (
         os.environ.get("GEMINI_THINKING_LEVEL")
         or _chat_cfg().get("thinking_level")
-        or "medium"
+        or "low"
     )
     allowed = {"low", "medium", "high", "xhigh"}
-    return level if level in allowed else "medium"
+    return level if level in allowed else "low"
 
 
 def chat_max_output_tokens() -> int:

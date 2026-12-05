@@ -1,7 +1,11 @@
-"""Cliente Gemini 4 Neon para el asistente TECNOMOL.
+"""Cliente Gemini para el asistente TECNOMOL.
 
 La clave se lee solo de ``GEMINI_API_KEY`` en el entorno (Vercel / local).
 Nunca se incluye en respuestas HTTP, logs ni mensajes de error al cliente.
+
+Para no hinchar la entrada: prompt corto, historial acotado, resultados de
+tools compactos, y encadenamiento de tools con ``previous_interaction_id``
+(store=True solo dentro del turno) en lugar de reenviar thoughts firmados.
 """
 
 from __future__ import annotations
@@ -14,7 +18,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from viz.config import (
-    TASK_DESCRIPTIONS,
     TASK_NAMES,
     chat_max_output_tokens,
     chat_model,
@@ -22,7 +25,7 @@ from viz.config import (
     gemini_api_key_configured,
 )
 from viz.services.chat_tools import (
-    TASK_BLURB,
+    TASK_NAMES_SHORT,
     TOOL_DECLARATIONS,
     ToolSession,
     dispatch_tool,
@@ -30,7 +33,9 @@ from viz.services.chat_tools import (
     tool_result_payload,
 )
 
-MAX_TOOL_ROUNDS = 3
+# search → lookup → predict → show_molecules → texto = hasta 5 llamadas.
+MAX_TOOL_ROUNDS = 4
+MAX_HISTORY_MESSAGES = 6  # pares user/assistant enviados al modelo
 SAFE_ERROR = "No se pudo completar la respuesta del asistente."
 RATE_LIMIT_ERROR = "Demasiadas consultas al modelo. Esperá un momento e intentá de nuevo."
 
@@ -40,6 +45,7 @@ _SECRET_PATTERNS = (
     re.compile(r"(?i)authorization\s*[:=]\s*\S+"),
     re.compile(r"AIza[0-9A-Za-z_-]{20,}"),
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]+"),
+    re.compile(r"AQ\.[A-Za-z0-9_\-]{20,}"),
 )
 
 
@@ -49,6 +55,7 @@ class LlmOutcome:
     suggestions: list[str] = field(default_factory=list)
     molecules: list[dict[str, Any]] = field(default_factory=list)
     model: str | None = None
+    usage: dict[str, int] = field(default_factory=dict)
 
 
 def sanitize_error_text(exc: BaseException | str) -> str:
@@ -57,7 +64,7 @@ def sanitize_error_text(exc: BaseException | str) -> str:
     if not text:
         return SAFE_ERROR
     lowered = text.lower()
-    if "429" in text or "resource exhausted" in lowered or "rate" in lowered and "limit" in lowered:
+    if "429" in text or "resource exhausted" in lowered or ("rate" in lowered and "limit" in lowered):
         return RATE_LIMIT_ERROR
     for pattern in _SECRET_PATTERNS:
         if pattern.search(text):
@@ -65,70 +72,46 @@ def sanitize_error_text(exc: BaseException | str) -> str:
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key and key in text:
         return SAFE_ERROR
-    # Truncar detalles internos del proveedor
     if len(text) > 240:
         return SAFE_ERROR
     return text
 
 
 def build_system_prompt(context: Any) -> str:
-    """Prompt de sistema: rol TECNOMOL + hechos fijos + contexto de pantalla."""
+    """Prompt corto: menos tokens de entrada en cada request."""
     lines = [
-        "Sos el asistente de TECNOMOL, un visor de química computacional que predice "
-        "toxicidad de plaguicidas con una red GNN-GIN entrenada sobre Tox21 (12 dianas) "
-        "y ofrece explicaciones XAI (Grad-CAM / GNNExplainer).",
-        "Respondé en español, claro y con voseo, como la interfaz del visor.",
-        "Las respuestas son orientativas y pueden contener errores. "
-        "No sustituyen una evaluación toxicológica oficial ni un dictamen regulatorio.",
-        "No inventes AUC, resultados de ensayos, códigos GHS ni datos que no te hayan "
-        "dado las herramientas o el contexto de la página.",
-        "",
-        "Nivel de riesgo del visor (según la probabilidad más alta de las 12 dianas):",
-        "- ALTO si supera 70 %",
-        "- MODERADO entre 40 % y 70 %",
-        "- BAJO si es menor a 40 %",
-        "",
-        "Dianas Tox21:",
-        TASK_BLURB,
-        "",
-        "Herramientas:",
-        "- search_library: buscá primero en el catálogo del visor.",
-        "- lookup_compound: PubChem solo si la biblioteca no alcanza.",
-        "- predict_toxicity: solo SMILES ya conocidos (búsqueda, PubChem, mensaje o pantalla).",
-        "- show_molecules: mostrá hasta 4 tarjetas con enlace al análisis antes de cerrar "
-        "cuando el usuario describa un caso y propongas moléculas.",
-        "Cuando el usuario describa un caso (cultivo, plaga, familia, nombre o SMILES), "
-        "buscá, predice las candidatas que vayas a mostrar y llamá show_molecules. "
-        "El detalle XAI y el 3D están en la página de análisis; no digas que los generaste acá.",
+        "Asistente TECNOMOL (GNN-GIN + Tox21 + XAI). Español, voseo, claro.",
+        "Respuestas orientativas; no reemplazan evaluación toxicológica oficial.",
+        "No inventes AUC, ensayos ni GHS: solo tools o contexto de pantalla.",
+        "Riesgo: ALTO >70%, MODERADO 40–70%, BAJO <40% (máx. de las 12 dianas).",
+        f"Dianas: {TASK_NAMES_SHORT}.",
+        "Tools: search_library → (opcional lookup_compound) → predict_toxicity → show_molecules.",
+        "En un caso: 1) search_library por familia, 2) predict 1–2 hits, 3) show_molecules, 4) texto breve.",
+        "No encadenes más de lo necesario. El XAI/3D está en /analyze.",
     ]
 
     page = getattr(context, "page", "home") or "home"
     if page == "analysis":
-        lines.append("")
-        lines.append("El usuario está en la página de análisis de una molécula:")
         name = getattr(context, "compound_name", None)
         smiles = getattr(context, "smiles", None)
         risk = getattr(context, "risk", None)
         preds = getattr(context, "predictions", None)
+        bits = ["Página: análisis."]
         if name:
-            lines.append(f"- Nombre: {name}")
+            bits.append(f"nombre={name}")
         if smiles:
-            lines.append(f"- SMILES: {smiles}")
+            bits.append(f"SMILES={smiles}")
         if risk:
-            lines.append(f"- Riesgo en pantalla: {risk}")
+            bits.append(f"riesgo={risk}")
         if isinstance(preds, dict) and preds:
-            lines.append("- Probabilidades en pantalla:")
-            for task in TASK_NAMES:
-                if task in preds:
-                    desc = TASK_DESCRIPTIONS.get(task, "")
-                    lines.append(f"  · {task} ({desc}): {float(preds[task]):.2%}")
-        lines.append(
-            "Podés explicar estas predicciones y, si hace falta, llamar predict_toxicity "
-            "con este mismo SMILES o proponer otras moléculas relacionadas."
-        )
+            # Solo top-3 en pantalla para no inflar el prompt.
+            top = sorted(preds.items(), key=lambda kv: float(kv[1]), reverse=True)[:3]
+            bits.append(
+                "top=" + ",".join(f"{t}:{float(p):.0%}" for t, p in top if t in TASK_NAMES or True)
+            )
+        lines.append(" ".join(bits))
     else:
-        lines.append("")
-        lines.append("El usuario está en el inicio del visor (aún sin una molécula abierta).")
+        lines.append("Página: inicio (sin molécula abierta).")
 
     return "\n".join(lines)
 
@@ -148,8 +131,7 @@ def local_suggestions(page: str, asked: list[str]) -> list[str]:
     ]
     pool = analysis if page == "analysis" else home
     asked_fold = {a.strip().lower() for a in asked if a}
-    out = [s for s in pool if s.strip().lower() not in asked_fold]
-    return out[:4]
+    return [s for s in pool if s.strip().lower() not in asked_fold][:4]
 
 
 def _get_client():
@@ -161,24 +143,37 @@ def _get_client():
         try:
             import google.genai as genai  # type: ignore[no-redef]
         except ImportError as exc:
-            # Suele pasar si el deploy instaló requirements sin google-genai.
             raise RuntimeError(
                 "Falta el paquete google-genai en el servidor. "
                 "Revisá requirements.txt / pyproject.toml en el despliegue."
             ) from exc
-
-    # El SDK lee GEMINI_API_KEY del entorno; no pasamos la clave a logs.
     return genai.Client()
 
 
-def _step_to_dict(step: Any) -> dict[str, Any]:
-    if hasattr(step, "model_dump"):
-        data = step.model_dump(exclude_none=True)
-        if isinstance(data, dict):
-            return data
-    if isinstance(step, dict):
-        return step
-    return {"type": getattr(step, "type", "unknown")}
+def _usage_dict(interaction: Any) -> dict[str, int]:
+    usage = getattr(interaction, "usage", None)
+    if usage is None:
+        return {}
+    out: dict[str, int] = {}
+    for key in (
+        "total_input_tokens",
+        "total_output_tokens",
+        "total_thought_tokens",
+        "total_tool_use_tokens",
+        "total_tokens",
+    ):
+        val = getattr(usage, key, None)
+        if val is None and isinstance(usage, dict):
+            val = usage.get(key)
+        if isinstance(val, (int, float)):
+            out[key] = int(val)
+    return out
+
+
+def _merge_usage(acc: dict[str, int], part: dict[str, int]) -> dict[str, int]:
+    for key, val in part.items():
+        acc[key] = acc.get(key, 0) + int(val)
+    return acc
 
 
 def _function_calls(steps: list[Any]) -> list[Any]:
@@ -194,7 +189,6 @@ def _output_text(interaction: Any) -> str:
     text = getattr(interaction, "output_text", None)
     if isinstance(text, str) and text.strip():
         return text.strip()
-    # Fallback: juntar bloques de texto del último model_output
     parts: list[str] = []
     for step in getattr(interaction, "steps", None) or []:
         stype = getattr(step, "type", None)
@@ -206,13 +200,6 @@ def _output_text(interaction: Any) -> str:
                     t = getattr(block, "text", None) or (block.get("text") if isinstance(block, dict) else None)
                     if t:
                         parts.append(str(t))
-        delta = getattr(step, "delta", None)
-        if delta is not None:
-            dtype = getattr(delta, "type", None)
-            if dtype == "text":
-                t = getattr(delta, "text", None)
-                if t:
-                    parts.append(str(t))
     return "".join(parts).strip()
 
 
@@ -240,14 +227,18 @@ def _fc_args(step: Any) -> dict[str, Any]:
 
 
 def _history_from_messages(messages: list[Any]) -> list[dict[str, Any]]:
-    """Historial de texto del frontend → pasos user_input / model_output intercalados."""
+    """Historial corto (solo texto). Sin thoughts — eso lo guarda el servidor en el turno."""
+    trimmed = list(messages)[-MAX_HISTORY_MESSAGES:]
     history: list[dict[str, Any]] = []
-    for msg in messages:
+    for msg in trimmed:
         role = getattr(msg, "role", None) or msg.get("role")
         content = getattr(msg, "content", None) or msg.get("content") or ""
         content = str(content).strip()
         if not content:
             continue
+        # Recortar mensajes muy largos del historial.
+        if len(content) > 1500:
+            content = content[:1500] + "…"
         if role == "user":
             history.append({
                 "type": "user_input",
@@ -261,11 +252,26 @@ def _history_from_messages(messages: list[Any]) -> list[dict[str, Any]]:
     return history
 
 
-def _generation_config() -> dict[str, Any]:
-    return {
+def _generation_config(*, force_text: bool = False) -> dict[str, Any]:
+    cfg: dict[str, Any] = {
         "thinking_level": chat_thinking_level(),
         "max_output_tokens": chat_max_output_tokens(),
     }
+    if force_text:
+        # Evita otra function_call cuando ya hay que cerrar con prosa.
+        cfg["tool_choice"] = "none"
+    return cfg
+
+
+def _delete_interaction(client: Any, interaction_id: str | None) -> None:
+    if not interaction_id:
+        return
+    try:
+        deleter = getattr(client.interactions, "delete", None)
+        if callable(deleter):
+            deleter(interaction_id)
+    except Exception:
+        pass
 
 
 def run_chat_turn(
@@ -274,7 +280,12 @@ def run_chat_turn(
     *,
     client: Any | None = None,
 ) -> LlmOutcome:
-    """Loop de herramientas (máx. 3 vueltas) + respuesta final de texto."""
+    """Loop de herramientas (máx. 3) + respuesta final.
+
+    Dentro del turno usa ``store=True`` + ``previous_interaction_id`` para no
+    reenviar thoughts firmados (el gran costo de entrada). Entre mensajes del
+    usuario solo viaja el historial de texto acotado.
+    """
     system = build_system_prompt(context)
     session = ToolSession()
     user_texts = [
@@ -286,7 +297,7 @@ def run_chat_turn(
         session,
         context_smiles=getattr(context, "smiles", None),
         context_name=getattr(context, "compound_name", None),
-        user_messages=user_texts,
+        user_messages=user_texts[-2:],  # solo últimos mensajes del usuario
     )
 
     history = _history_from_messages(messages)
@@ -296,55 +307,95 @@ def run_chat_turn(
     cli = client or _get_client()
     model_id = chat_model()
     reply = ""
+    usage_acc: dict[str, int] = {}
+    prev_id: str | None = None
+    created_ids: list[str] = []
+    pending_results: list[dict[str, Any]] | None = None
 
-    for _ in range(MAX_TOOL_ROUNDS):
+    def _create(**kwargs: Any) -> Any:
+        nonlocal usage_acc, prev_id
         try:
-            interaction = cli.interactions.create(
-                model=model_id,
-                system_instruction=system,
-                input=history,
-                store=False,
-                tools=TOOL_DECLARATIONS,
-                generation_config=_generation_config(),
-            )
+            interaction = cli.interactions.create(**kwargs)
         except Exception as exc:
             raise RuntimeError(sanitize_error_text(exc)) from exc
+        usage_acc = _merge_usage(usage_acc, _usage_dict(interaction))
+        iid = getattr(interaction, "id", None)
+        if iid:
+            prev_id = str(iid)
+            created_ids.append(str(iid))
+        return interaction
 
-        steps = list(getattr(interaction, "steps", None) or [])
-        for step in steps:
-            history.append(_step_to_dict(step))
-
-        calls = _function_calls(steps)
-        if not calls:
-            reply = _output_text(interaction)
-            break
-
+    def _exec_calls(calls: list[Any]) -> list[dict[str, Any]]:
+        results: list[dict[str, Any]] = []
         for call in calls:
             name = _fc_name(call)
             args = _fc_args(call)
             result = dispatch_tool(name, args, session)
-            history.append({
+            results.append({
                 "type": "function_result",
                 "name": name,
                 "call_id": _fc_id(call),
                 "result": tool_result_payload(result),
             })
-    else:
-        # Tras 3 vueltas con tools, una llamada más para el texto final.
-        try:
-            interaction = cli.interactions.create(
-                model=model_id,
-                system_instruction=system,
-                input=history,
-                store=False,
-                tools=TOOL_DECLARATIONS,
-                generation_config=_generation_config(),
-            )
-            for step in list(getattr(interaction, "steps", None) or []):
-                history.append(_step_to_dict(step))
-            reply = _output_text(interaction)
-        except Exception as exc:
-            raise RuntimeError(sanitize_error_text(exc)) from exc
+        return results
+
+    try:
+        for _ in range(MAX_TOOL_ROUNDS):
+            create_kwargs: dict[str, Any] = {
+                "model": model_id,
+                "system_instruction": system,
+                "tools": TOOL_DECLARATIONS,
+                "generation_config": _generation_config(),
+                "store": True,
+            }
+            if prev_id is None:
+                create_kwargs["input"] = history
+            else:
+                create_kwargs["previous_interaction_id"] = prev_id
+                create_kwargs["input"] = pending_results or []
+
+            interaction = _create(**create_kwargs)
+            calls = _function_calls(list(getattr(interaction, "steps", None) or []))
+            if not calls:
+                reply = _output_text(interaction)
+                break
+            pending_results = _exec_calls(calls)
+        else:
+            # Última function_call pendiente (p. ej. show_molecules) + cierre en texto.
+            if pending_results and prev_id:
+                interaction = _create(
+                    model=model_id,
+                    system_instruction=system,
+                    tools=TOOL_DECLARATIONS,
+                    generation_config=_generation_config(),
+                    store=True,
+                    previous_interaction_id=prev_id,
+                    input=pending_results,
+                )
+                calls = _function_calls(list(getattr(interaction, "steps", None) or []))
+                if calls:
+                    pending_results = _exec_calls(calls)
+                else:
+                    reply = _output_text(interaction)
+                    pending_results = None
+
+            if not reply:
+                interaction = _create(
+                    model=model_id,
+                    system_instruction=system,
+                    tools=TOOL_DECLARATIONS,
+                    generation_config=_generation_config(force_text=True),
+                    store=True,
+                    previous_interaction_id=prev_id,
+                    input=pending_results or (
+                        "Respondé al usuario en español con lo que ya obtuviste de las herramientas."
+                    ),
+                )
+                reply = _output_text(interaction)
+    finally:
+        # No acumular conversaciones en el proyecto de AI Studio.
+        for iid in created_ids:
+            _delete_interaction(cli, iid)
 
     if not reply:
         reply = (
@@ -369,11 +420,11 @@ def run_chat_turn(
         suggestions=local_suggestions(page, asked),
         molecules=list(session.molecules),
         model=model_id,
+        usage=usage_acc,
     )
 
 
 def iter_reply_chunks(text: str, size: int = 24) -> Iterator[str]:
-    """Parte el texto final en deltas SSE (sin re-llamar al proveedor)."""
     if not text:
         return
     buf = text
@@ -388,7 +439,6 @@ async def stream_chat_turn(
     *,
     client: Any | None = None,
 ) -> AsyncIterator[dict[str, Any] | str]:
-    """Ejecuta el turno y rinde eventos: deltas, molecules, suggestions."""
     outcome = run_chat_turn(messages, context, client=client)
     for chunk in iter_reply_chunks(outcome.reply):
         yield {"delta": chunk}
