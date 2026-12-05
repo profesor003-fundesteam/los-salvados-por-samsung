@@ -197,6 +197,16 @@
 }
 .chat-msg pre code { padding: 0; background: none; font-size: .8rem; overflow-wrap: normal; }
 
+/* KaTeX en burbujas */
+.chat-msg .katex { font-size: 1.05em; }
+.chat-msg .katex-display {
+  margin: .55rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+.chat-msg-user .katex { color: inherit; }
+
 /* indicador "escribiendo…" */
 .chat-typing { display: inline-flex; gap: 4px; align-items: center; padding: .3rem 0; }
 .chat-typing i {

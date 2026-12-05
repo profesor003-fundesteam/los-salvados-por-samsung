@@ -11,9 +11,11 @@
     <link rel="stylesheet" href="/static/css/tokens.css">
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/chat.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/toast.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous"></script>
     {% block head %}{% endblock %}
 </head>
 <body class="app-body">
@@ -59,7 +61,7 @@
       })();
     </script>
     <script src="/static/js/glass-combo.js"></script>
-    <script src="/static/js/chat.js"></script>
+    <script src="/static/js/chat.js" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

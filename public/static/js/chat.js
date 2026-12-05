@@ -396,6 +396,54 @@
     return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
 
+  /** Renderiza TeX con KaTeX; si falta la lib o falla, deja el código escapado. */
+  function renderKatex(tex, displayMode) {
+    const clean = String(tex || "").trim();
+    if (!clean) return "";
+    if (typeof katex === "undefined" || !katex.renderToString) {
+      return escapeHtml(displayMode ? `$$${clean}$$` : `$${clean}$`);
+    }
+    try {
+      return katex.renderToString(clean, {
+        throwOnError: false,
+        displayMode: !!displayMode,
+        output: "html",
+        trust: false,
+      });
+    } catch (_) {
+      return escapeHtml(displayMode ? `$$${clean}$$` : `$${clean}$`);
+    }
+  }
+
+  /**
+   * Extrae $...$ / $$...$$ antes del escape HTML y deja placeholders.
+   * shortcut: no parsea \\(...\\) ni \\[...\\]; ampliar si el modelo los usa.
+   */
+  function extractMath(text) {
+    const slots = [];
+    const mark = (html) => {
+      const i = slots.length;
+      slots.push(html);
+      return `⟦M${i}⟧`;
+    };
+    let raw = String(text).replace(/\r\n?/g, "\n");
+    // No tocar math dentro de fences ```...```
+    const parts = raw.split(/(```[\s\S]*?```)/g);
+    raw = parts
+      .map((part) => {
+        if (part.startsWith("```")) return part;
+        return part
+          .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => mark(renderKatex(tex, true)))
+          .replace(/\$([^$\n]+?)\$/g, (_, tex) => mark(renderKatex(tex, false)));
+      })
+      .join("");
+    return { text: raw, slots };
+  }
+
+  function restoreMath(html, slots) {
+    return String(html).replace(/⟦M(\d+)⟧/g, (_, i) => slots[Number(i)] || "");
+  }
+
   // `s` ya viene escapado. Código en línea primero, para no formatear dentro de él.
   function inlineMd(s) {
     return s
@@ -410,7 +458,8 @@
   }
 
   function renderMarkdown(text) {
-    const lines = escapeHtml(String(text)).replace(/\r\n?/g, "\n").split("\n");
+    const { text: withMarks, slots } = extractMath(text);
+    const lines = escapeHtml(withMarks).split("\n");
     let html = "";
     let para = [];
     let list = null; // "ul" | "ol"
@@ -473,7 +522,7 @@
     if (code !== null) html += `<pre><code>${code.join("\n")}</code></pre>`; // bloque sin cerrar (streaming)
     flushPara();
     flushList();
-    return html;
+    return restoreMath(html, slots);
   }
 
   /* ======================================================================
