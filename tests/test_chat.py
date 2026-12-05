@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from viz.routes.chat import sse
 from viz.services.chat_llm import (
+    CONTENT_BLOCKED_ERROR,
     MODEL_ERROR,
     PAYMENT_ERROR,
     QUOTA_ERROR,
@@ -67,6 +68,15 @@ def test_sanitize_long_provider_message_keeps_useful_text():
 def test_sanitize_payment_and_not_found():
     assert sanitize_error_text("Error code: 402 - Payment Required") == PAYMENT_ERROR
     assert sanitize_error_text("Error code: 404 - {'error': {'message': 'Model x not found'}}") == MODEL_ERROR
+
+
+def test_sanitize_content_blocked():
+    raw = (
+        "Error code: 400 - {'error': {'message': \"Input blocked: This request was "
+        "blocked by Gemini's filters. They can occasionally trigger by mistake on "
+        "safe coding, security, or biology-related queries.\", 'code': 'content_blocked'}}"
+    )
+    assert sanitize_error_text(raw) == CONTENT_BLOCKED_ERROR
 
 
 def test_build_system_prompt_home_and_analysis():

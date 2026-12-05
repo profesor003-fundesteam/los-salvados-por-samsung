@@ -27,6 +27,7 @@ from viz.services.chat_llm import (
     ABORTED_ERROR,
     AUTH_ERROR,
     BAD_REQUEST_ERROR,
+    CONTENT_BLOCKED_ERROR,
     MODEL_ERROR,
     PAYMENT_ERROR,
     QUOTA_ERROR,
@@ -115,6 +116,8 @@ def _http_from_runtime(exc: Exception) -> HTTPException:
         return HTTPException(status_code=429, detail=msg)
     if msg == ABORTED_ERROR:
         return HTTPException(status_code=499, detail=msg)
+    if msg == CONTENT_BLOCKED_ERROR:
+        return HTTPException(status_code=400, detail=msg)
     if msg == BAD_REQUEST_ERROR or msg.startswith("Pedido inválido"):
         return HTTPException(status_code=400, detail=msg)
     if msg in (AUTH_ERROR, MODEL_ERROR):

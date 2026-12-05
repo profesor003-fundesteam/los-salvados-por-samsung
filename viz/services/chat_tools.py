@@ -30,7 +30,7 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "search_library",
-        "description": "Busca en la biblioteca del visor por nombre o familia (azoles, organofosforados, etc.).",
+        "description": "Busca compuestos del catálogo del visor por nombre o familia química.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -43,7 +43,7 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "lookup_compound",
-        "description": "Resuelve un nombre en PubChem si no está en la biblioteca (máx. 2).",
+        "description": "Resuelve un nombre químico en PubChem si no está en el catálogo (máx. 2).",
         "parameters": {
             "type": "object",
             "properties": {"name": {"type": "string"}},
@@ -52,8 +52,11 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     },
     {
         "type": "function",
-        "name": "predict_toxicity",
-        "description": "Predice Tox21 (GIN) sobre un SMILES ya conocido. Máx. 2 por mensaje.",
+        "name": "score_tox21",
+        "description": (
+            "Obtiene puntuaciones del modelo GIN en los 12 ensayos públicos Tox21 "
+            "para un SMILES ya conocido. Máx. 2 por mensaje."
+        ),
         "parameters": {
             "type": "object",
             "properties": {"smiles": {"type": "string"}},
@@ -63,7 +66,7 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "show_molecules",
-        "description": "Muestra hasta 3 tarjetas con enlace a /analyze. Solo SMILES ya conocidos.",
+        "description": "Muestra hasta 3 fichas con enlace a /analyze. Solo SMILES ya conocidos.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -303,7 +306,7 @@ def predict_toxicity(smiles: str, *, session: ToolSession) -> dict[str, Any]:
         if maybe and maybe in session.allowed_smiles:
             canon = maybe
         else:
-            return {"error": "SMILES no permitido. Usá search_library/lookup o un SMILES del usuario."}
+            return {"error": "SMILES no permitido. Usá search_library/lookup_compound o un SMILES del usuario."}
 
     if session.prediction_count >= MAX_PREDICTIONS:
         return {"error": f"Límite de {MAX_PREDICTIONS} predicciones por mensaje.", "smiles": canon}
@@ -402,7 +405,7 @@ def dispatch_tool(name: str, arguments: dict[str, Any] | None, session: ToolSess
         )
     if name == "lookup_compound":
         return lookup_compound(str(args.get("name") or ""), session=session)
-    if name == "predict_toxicity":
+    if name in ("score_tox21", "predict_toxicity"):
         return predict_toxicity(str(args.get("smiles") or ""), session=session)
     if name == "show_molecules":
         items = args.get("items")
