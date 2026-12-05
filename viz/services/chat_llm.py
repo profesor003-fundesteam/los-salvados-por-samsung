@@ -351,7 +351,11 @@ def run_chat_turn(
             "Listo. Revisá las tarjetas de abajo para abrir el análisis, "
             "o pedime otra molécula o diana."
             if session.molecules
-            else "No pude generar una respuesta. Probá de nuevo o reformulá la pregunta."
+            else (
+                "El modelo no devolvió texto (suele pasar si se agota el cupo de "
+                "tokens en el thinking). Probá de nuevo; si sigue fallando, subí "
+                "GEMINI_MAX_OUTPUT_TOKENS o bajá GEMINI_THINKING_LEVEL a low."
+            )
         )
 
     page = getattr(context, "page", "home") or "home"

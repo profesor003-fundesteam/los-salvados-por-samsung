@@ -99,11 +99,11 @@ def chat_max_output_tokens() -> int:
             return max(64, min(int(raw), 65536))
         except ValueError:
             pass
-    value = _chat_cfg().get("max_output_tokens", 1024)
+    value = _chat_cfg().get("max_output_tokens", 8192)
     try:
         return max(64, min(int(value), 65536))
     except (TypeError, ValueError):
-        return 1024
+        return 8192
 
 
 def gemini_api_key_configured() -> bool:

@@ -42,7 +42,9 @@ viz:
   port: 8000
 
 # Asistente TECNOMOL (Gemini). La API key NO va aquí: solo GEMINI_API_KEY en el entorno / Vercel.
+# max_output_tokens cuenta thinking + tools + texto visible: con 1024 Hydrogen
+# a menudo agota el cupo pensando y deja la respuesta vacía.
 chat:
   model: gemini-4-hydrogen
-  thinking_level: medium
-  max_output_tokens: 1024
+  thinking_level: low
+  max_output_tokens: 8192
