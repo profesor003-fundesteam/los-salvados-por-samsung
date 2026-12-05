@@ -16,7 +16,6 @@ Endpoints (montados bajo ``/api``):
     POST /xai-colors {importance}                      → colores hex YlOrRd
 
     GET  /mol3d?smiles=...    → SDF / MOL block para 3Dmol.js
-    GET  /stl?smiles=...&style=...  → STL 3D (ballstick) o plano (flat_keychain)
     GET  /properties?smiles=  → MW, LogP, PSA, etc. (RDKit Descriptors)
     GET  /pubchem/search?q=   → búsqueda por nombre en PubChem (CID + imagen)
     GET  /pubchem/random      → sugerencias aleatorias (caché servidor)
@@ -26,7 +25,6 @@ Endpoints (montados bajo ``/api``):
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import Response
 from pydantic import BaseModel
 
 from viz.config import TASK_NAMES
@@ -243,42 +241,6 @@ def get_mol3d(smiles: str):
         "mol_block": block,
         "format": "sdf" if sdf else "mol",
     }
-
-
-@router.get("/stl")
-def get_stl(
-    smiles: str,
-    name: str = "molecule",
-    style: str = "ballstick",
-    mol_height: float | None = None,
-    ring_side: str | None = None,
-):
-    """Genera malla STL para impresión 3D (ball-and-stick o plano para llavero)."""
-    from viz.services.stl_export import smiles_to_stl, smiles_to_stl_flat_keychain
-
-    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in name)[:64] or "molecule"
-    style_key = style.strip().lower()
-
-    if style_key in ("flat", "flat_keychain", "keychain", "llavero"):
-        stl = smiles_to_stl_flat_keychain(
-            smiles,
-            title=safe_name,
-            label=name,
-            mol_height_above_plate=mol_height,
-            keyring_side=ring_side,
-        )
-        suffix = "_llavero"
-    else:
-        stl = smiles_to_stl(smiles, title=safe_name)
-        suffix = ""
-
-    if stl is None:
-        raise HTTPException(400, f"No se pudo generar STL para: {smiles}")
-    return Response(
-        content=stl,
-        media_type="model/stl",
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}{suffix}.stl"'},
-    )
 
 
 @router.get("/pubchem/random")

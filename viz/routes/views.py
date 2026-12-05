@@ -13,13 +13,15 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from viz.config import TASK_DESCRIPTIONS, TASK_NAMES, TEMPLATES_DIR
+from viz.services.library import list_by_family
 
 router = APIRouter(tags=["views"])
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
 def _render_visor(request: Request):
-    """Herramienta de predicción GNN."""
+    """Herramienta de predicción GNN y biblioteca de moléculas analizadas."""
+    families = list_by_family()
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -27,6 +29,8 @@ def _render_visor(request: Request):
             "active_nav": "viewer",
             "task_names": TASK_NAMES,
             "task_descriptions": TASK_DESCRIPTIONS,
+            "families": families,
+            "total_compounds": sum(section["count"] for section in families),
         },
     )
 

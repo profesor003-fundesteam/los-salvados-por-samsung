@@ -1336,35 +1336,6 @@ body:has(#molecule-app) .nav-in {
   align-items: center;
   gap: .35rem;
 }
-.toolbar-divider {
-  width: 1px;
-  height: 22px;
-  background: var(--line);
-  margin: 0 .15rem;
-}
-
-.export-menu-wrap { position: relative; margin-left: auto; }
-.export-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  min-width: 200px;
-  padding: .4rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--sh-md);
-  z-index: 40;
-}
-.export-menu[hidden] { display: none !important; }
-.export-menu .btn {
-  width: 100%;
-  justify-content: flex-start;
-  margin-bottom: .25rem;
-  border-radius: 10px;
-}
-.export-menu .btn:last-child { margin-bottom: 0; }
-
 .viewer-3d-wrap {
   position: relative;
   width: 100%;
