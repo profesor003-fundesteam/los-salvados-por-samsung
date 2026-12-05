@@ -20,6 +20,7 @@ from typing import Any
 
 from viz.config import (
     TASK_NAMES,
+    chat_google_search,
     chat_max_output_tokens,
     chat_model,
     chat_thinking_level,
@@ -33,6 +34,8 @@ from viz.services.chat_tools import (
     seed_session_from_context,
     tool_result_payload,
 )
+
+GOOGLE_SEARCH_TOOL: dict[str, str] = {"type": "google_search"}
 
 logger = logging.getLogger("viz.chat")
 
@@ -206,22 +209,44 @@ def log_chat_exception(where: str, exc: BaseException) -> str:
     return client_msg
 
 
-def build_system_prompt(context: Any) -> str:
+def chat_tools(*, google_search: bool | None = None) -> list[dict[str, Any]]:
+    """Tools enviadas a Gemini: Search opcional + function calling del visor."""
+    enabled = chat_google_search() if google_search is None else bool(google_search)
+    if enabled:
+        return [GOOGLE_SEARCH_TOOL, *TOOL_DECLARATIONS]
+    return list(TOOL_DECLARATIONS)
+
+
+def build_system_prompt(context: Any, *, google_search: bool | None = None) -> str:
     """Prompt corto y enmarcado como UI educativa (menos falsos positivos del filtro)."""
+    search_on = chat_google_search() if google_search is None else bool(google_search)
     lines = [
         "Asistente del visor TECNOMOL (app educativa de química computacional).",
         "Contexto: investigación académica; explicar resultados del benchmark público "
         "MoleculeNet/Tox21 (12 ensayos in vitro) estimados por un modelo GNN-GIN, "
         "y ayudar a navegar el catálogo molecular del visor.",
         "Español, voseo, claro. Orientativo; no es un dictamen regulatorio ni clínico.",
-        "No inventes métricas ni etiquetas: solo tools o datos de pantalla.",
+        "Números Tox21 / bandas / predicciones del visor: solo tools locales "
+        "(score_tox21, pantalla) — no inventes ni busques esos scores en la web.",
         "Bandas del visor (según la probabilidad máxima entre ensayos): "
         "ALTA >70%, MEDIA 40–70%, BAJA <40%.",
         f"Ensayos Tox21: {TASK_NAMES_SHORT}.",
-        "Tools: search_library → lookup_compound (opcional) → score_tox21 → show_molecules.",
-        "Flujo típico: buscar familia → score 1–2 compuestos → show_molecules → texto breve.",
+        "Tools del visor: search_library → lookup_compound (opcional) → "
+        "score_tox21 → show_molecules.",
+        "Flujo típico en el catálogo: buscar familia → score 1–2 → show_molecules → texto breve.",
         "El detalle XAI/3D está en /analyze.",
     ]
+    if search_on:
+        lines.extend([
+            "Tenés Google Search: usalo para literatura, mecanismos documentados, "
+            "PPDB, GHS o uso agrícola cuando aporte contexto externo.",
+            "Cuando cites la web, mencioná la fuente; el servidor anexará links.",
+        ])
+    else:
+        lines.append(
+            "No tenés acceso a internet en este despliegue: no inventes papers ni "
+            "fichas externas; limitate al visor y a las tools locales."
+        )
 
     page = getattr(context, "page", "home") or "home"
     if page == "analysis":
@@ -235,7 +260,6 @@ def build_system_prompt(context: Any) -> str:
         if smiles:
             bits.append(f"SMILES={smiles}")
         if risk:
-            # Mapear etiquetas del UI a bandas neutrales en el prompt.
             risk_map = {"ALTO": "ALTA", "MODERADO": "MEDIA", "BAJO": "BAJA"}
             bits.append(f"banda={risk_map.get(str(risk).upper(), risk)}")
         if isinstance(preds, dict) and preds:
@@ -246,6 +270,64 @@ def build_system_prompt(context: Any) -> str:
         lines.append("Página: inicio del visor.")
 
     return "\n".join(lines)
+
+
+def extract_url_citations(interaction: Any) -> list[dict[str, str]]:
+    """Extrae url_citation de un Interaction (Grounding)."""
+    citations: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for step in getattr(interaction, "steps", None) or []:
+        stype = getattr(step, "type", None) or (step.get("type") if isinstance(step, dict) else None)
+        if stype != "model_output":
+            continue
+        content = getattr(step, "content", None) or (step.get("content") if isinstance(step, dict) else None) or []
+        for block in content:
+            btype = getattr(block, "type", None) or (block.get("type") if isinstance(block, dict) else None)
+            if btype != "text":
+                continue
+            anns = getattr(block, "annotations", None) or (
+                block.get("annotations") if isinstance(block, dict) else None
+            ) or []
+            for ann in anns:
+                atype = getattr(ann, "type", None) or (ann.get("type") if isinstance(ann, dict) else None)
+                if atype != "url_citation":
+                    continue
+                url = getattr(ann, "url", None) or (ann.get("url") if isinstance(ann, dict) else None) or ""
+                title = getattr(ann, "title", None) or (ann.get("title") if isinstance(ann, dict) else None) or ""
+                url = str(url).strip()
+                if not url or not url.startswith("http") or url in seen:
+                    continue
+                seen.add(url)
+                citations.append({
+                    "title": (str(title).strip() or url)[:120],
+                    "url": url,
+                })
+    return citations
+
+
+def format_sources_markdown(citations: list[dict[str, str]]) -> str:
+    """Bloque markdown 'Fuentes:' para anexar al reply."""
+    if not citations:
+        return ""
+    lines = ["", "Fuentes:"]
+    for item in citations[:8]:
+        title = str(item.get("title") or item.get("url") or "fuente").replace("]", "")
+        url = str(item.get("url") or "").strip()
+        if not url:
+            continue
+        lines.append(f"- [{title}]({url})")
+    return "\n".join(lines) if len(lines) > 2 else ""
+
+
+def append_sources_to_reply(reply: str, interaction: Any | None) -> str:
+    if not interaction:
+        return reply
+    block = format_sources_markdown(extract_url_citations(interaction))
+    if not block:
+        return reply
+    if "Fuentes:" in (reply or ""):
+        return reply
+    return (reply or "").rstrip() + block
 
 
 def local_suggestions(page: str, asked: list[str]) -> list[str]:
@@ -410,7 +492,9 @@ def run_chat_turn(
     client: Any | None = None,
 ) -> LlmOutcome:
     """Loop de herramientas (máx. 4) + respuesta final."""
-    system = build_system_prompt(context)
+    search_on = chat_google_search()
+    tools = chat_tools(google_search=search_on)
+    system = build_system_prompt(context, google_search=search_on)
     session = ToolSession()
     user_texts = [
         str(getattr(m, "content", None) or (m.get("content") if isinstance(m, dict) else "") or "")
@@ -435,14 +519,16 @@ def run_chat_turn(
     prev_id: str | None = None
     created_ids: list[str] = []
     pending_results: list[dict[str, Any]] | None = None
+    last_interaction: Any | None = None
 
     def _create(**kwargs: Any) -> Any:
-        nonlocal usage_acc, prev_id
+        nonlocal usage_acc, prev_id, last_interaction
         try:
             interaction = cli.interactions.create(**kwargs)
         except Exception as exc:
             raise RuntimeError(log_chat_exception("interactions.create", exc)) from exc
         usage_acc = _merge_usage(usage_acc, _usage_dict(interaction))
+        last_interaction = interaction
         iid = getattr(interaction, "id", None)
         if iid:
             prev_id = str(iid)
@@ -472,7 +558,7 @@ def run_chat_turn(
             create_kwargs: dict[str, Any] = {
                 "model": model_id,
                 "system_instruction": system,
-                "tools": TOOL_DECLARATIONS,
+                "tools": tools,
                 "generation_config": _generation_config(),
                 "store": True,
             }
@@ -493,7 +579,7 @@ def run_chat_turn(
                 interaction = _create(
                     model=model_id,
                     system_instruction=system,
-                    tools=TOOL_DECLARATIONS,
+                    tools=tools,
                     generation_config=_generation_config(),
                     store=True,
                     previous_interaction_id=prev_id,
@@ -510,7 +596,7 @@ def run_chat_turn(
                 interaction = _create(
                     model=model_id,
                     system_instruction=system,
-                    tools=TOOL_DECLARATIONS,
+                    tools=tools,
                     generation_config=_generation_config(force_text=True),
                     store=True,
                     previous_interaction_id=prev_id,
@@ -525,8 +611,9 @@ def run_chat_turn(
 
     if usage_acc:
         logger.info(
-            "chat_usage model=%s in=%s out=%s thought=%s total=%s molecules=%s",
+            "chat_usage model=%s search=%s in=%s out=%s thought=%s total=%s molecules=%s",
             model_id,
+            search_on,
             usage_acc.get("total_input_tokens", 0),
             usage_acc.get("total_output_tokens", 0),
             usage_acc.get("total_thought_tokens", 0),
@@ -544,6 +631,8 @@ def run_chat_turn(
                 "de Gemini, esperá unos minutos."
             )
         )
+    else:
+        reply = append_sources_to_reply(reply, last_interaction)
 
     page = getattr(context, "page", "home") or "home"
     asked = [

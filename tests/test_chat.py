@@ -13,16 +13,22 @@ from fastapi.testclient import TestClient
 from viz.routes.chat import sse
 from viz.services.chat_llm import (
     CONTENT_BLOCKED_ERROR,
+    GOOGLE_SEARCH_TOOL,
     MODEL_ERROR,
     PAYMENT_ERROR,
     QUOTA_ERROR,
     SAFE_ERROR,
+    append_sources_to_reply,
     build_system_prompt,
+    chat_tools,
+    extract_url_citations,
+    format_sources_markdown,
     iter_reply_chunks,
     run_chat_turn,
     sanitize_error_text,
 )
 from viz.services.chat_tools import (
+    TOOL_DECLARATIONS,
     ToolSession,
     analyze_href,
     dispatch_tool,
@@ -80,9 +86,15 @@ def test_sanitize_content_blocked():
 
 
 def test_build_system_prompt_home_and_analysis():
-    home = build_system_prompt(SimpleNamespace(page="home"))
+    home = build_system_prompt(SimpleNamespace(page="home"), google_search=True)
     assert "TECNOMOL" in home
     assert "Tox21" in home
+    assert "Google Search" in home
+    assert "no tenés acceso a internet" not in home.lower()
+
+    home_off = build_system_prompt(SimpleNamespace(page="home"), google_search=False)
+    assert "Google Search" not in home_off
+    assert "no tenés acceso a internet" in home_off.lower()
 
     ctx = SimpleNamespace(
         page="analysis",
@@ -91,10 +103,20 @@ def test_build_system_prompt_home_and_analysis():
         risk="ALTO",
         predictions={"NR-AR": 0.12, "SR-ARE": 0.81},
     )
-    analysis = build_system_prompt(ctx)
+    analysis = build_system_prompt(ctx, google_search=True)
     assert "Atrazina" in analysis
     assert "CCNc1nc(Cl)nc(NC(C)C)n1" in analysis
     assert "SR-ARE" in analysis
+
+
+def test_chat_tools_respect_google_search_flag():
+    off = chat_tools(google_search=False)
+    assert GOOGLE_SEARCH_TOOL not in off
+    assert off == list(TOOL_DECLARATIONS)
+
+    on = chat_tools(google_search=True)
+    assert on[0] == GOOGLE_SEARCH_TOOL
+    assert on[1:] == list(TOOL_DECLARATIONS)
 
 
 def test_sse_format():
@@ -239,6 +261,50 @@ class _FakeInteractions:
 class _FakeClient:
     def __init__(self, script: list):
         self.interactions = _FakeInteractions(script)
+
+
+def test_format_sources_from_url_citations():
+    interaction = _Interaction(
+        [
+            _Step(
+                "model_output",
+                content=[
+                    {
+                        "type": "text",
+                        "text": "Según la ficha, el compuesto actúa sobre el SNC.",
+                        "annotations": [
+                            {
+                                "type": "url_citation",
+                                "title": "PPDB Cypermethrin",
+                                "url": "https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/123.htm",
+                            },
+                            {
+                                "type": "url_citation",
+                                "title": "Dup",
+                                "url": "https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/123.htm",
+                            },
+                            {"type": "url_citation", "title": "Bad", "url": "ftp://ignore"},
+                        ],
+                    }
+                ],
+            )
+        ],
+        output_text="Según la ficha, el compuesto actúa sobre el SNC.",
+    )
+    cites = extract_url_citations(interaction)
+    assert len(cites) == 1
+    assert cites[0]["title"] == "PPDB Cypermethrin"
+
+    block = format_sources_markdown(cites)
+    assert "Fuentes:" in block
+    assert "[PPDB Cypermethrin](https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/123.htm)" in block
+
+    reply = append_sources_to_reply("Texto del modelo.", interaction)
+    assert reply.startswith("Texto del modelo.")
+    assert "Fuentes:" in reply
+    assert append_sources_to_reply("Ya tiene\n\nFuentes:\n- [x](https://a)", interaction) == (
+        "Ya tiene\n\nFuentes:\n- [x](https://a)"
+    )
 
 
 def test_run_chat_turn_with_tool_then_text():

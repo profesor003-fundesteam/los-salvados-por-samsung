@@ -136,3 +136,14 @@ def chat_max_output_tokens() -> int:
 def gemini_api_key_configured() -> bool:
     """¿Hay clave en el entorno? No expone el valor."""
     return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+
+
+def chat_google_search() -> bool:
+    """¿Habilitar Grounding con Google Search? Default on."""
+    raw = os.environ.get("GEMINI_GOOGLE_SEARCH")
+    if raw is not None and str(raw).strip() != "":
+        return str(raw).strip().lower() in {"1", "true", "yes", "on"}
+    value = _chat_cfg().get("google_search", True)
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}

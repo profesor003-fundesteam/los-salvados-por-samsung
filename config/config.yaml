@@ -48,3 +48,4 @@ chat:
   model: gemini-4-hydrogen
   thinking_level: low
   max_output_tokens: 4096
+  google_search: true   # Grounding web; override: GEMINI_GOOGLE_SEARCH=0
