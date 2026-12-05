@@ -87,11 +87,89 @@
     </div>
 </section>
 
+<<<<<<< HEAD
 {# Asistente TECNOMOL: chat.js monta aquí el chatbot (la tarjeta se muestra solo si el JS carga) #}
 <section class="card chat-zone" id="chat-inline-mount" aria-labelledby="chat-title" hidden></section>
+=======
+{% if families %}
+<section class="explore-zone" aria-labelledby="explore-title">
+    <div class="explore-head">
+        <h2 id="explore-title">Biblioteca <span id="library-count" class="badge">{{ total_compounds }}</span></h2>
+        <div class="filter-more">
+            <button type="button" class="btn btn-sm" id="btn-filter-more" aria-expanded="false" aria-controls="filter-more-menu">
+                <i data-lucide="sliders-horizontal" class="btn-ico" aria-hidden="true"></i>
+                <span>Más</span>
+            </button>
+            <div class="filter-more-menu" id="filter-more-menu" hidden role="menu">
+                <button type="button" class="btn btn-sm filter-more-item" id="btn-expand-all" role="menuitem">
+                    <i data-lucide="chevrons-up-down" class="btn-ico" aria-hidden="true"></i>
+                    <span>Expandir todas</span>
+                </button>
+                <button type="button" class="btn btn-sm filter-more-item" id="btn-collapse-all" role="menuitem">
+                    <i data-lucide="chevrons-down-up" class="btn-ico" aria-hidden="true"></i>
+                    <span>Colapsar todas</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <p class="corpus-intro">Moléculas ya analizadas. Abrí una familia para ver la estructura 3D y el nombre químico.</p>
+
+    <div class="tag-bar" id="tag-bar" role="group" aria-label="Filtros por familia">
+        {% for section in families %}
+        <button type="button" class="filter-tag" data-family="{{ section.family }}" aria-pressed="false">
+            {{ section.family }}
+            <span class="tag-count">{{ section.count }}</span>
+        </button>
+        {% endfor %}
+    </div>
+
+    <div class="corpus-text-filter">
+        <input type="search" id="filter-text" placeholder="Filtrar por nombre o SMILES…" aria-label="Filtrar moléculas" />
+    </div>
+
+    <div id="library-by-family">
+        {% for section in families %}
+        <details class="corpus-family-block" data-family="{{ section.family }}">
+            <summary class="corpus-family-toggle">
+                <span class="corpus-family-chevron" aria-hidden="true">
+                    <i data-lucide="chevron-right"></i>
+                </span>
+                <span class="corpus-family-title">{{ section.family }}</span>
+                <span class="badge corpus-family-count">{{ section.count }}</span>
+            </summary>
+            <div class="corpus-family-body">
+                <div class="corpus-grid">
+                {% for c in section.compounds %}
+                <a
+                    href="/analyze?smiles={{ c.smiles | urlencode }}&name={{ c.name | urlencode }}"
+                    class="corpus-card"
+                    data-family="{{ c.family }}"
+                    data-name="{{ c.name | lower }}"
+                    data-formula="{{ (c.formula or '') | lower }}"
+                    data-smiles="{{ c.smiles | lower }}"
+                >
+                    <div class="corpus-mol-preview" data-cid="{{ c.id }}" aria-hidden="true">
+                        <span class="corpus-mol-loading">Cargando 3D…</span>
+                    </div>
+                    <div class="card-header">
+                        <h4>{{ c.name }}</h4>
+                    </div>
+                    <span class="smiles-tag" title="{{ c.smiles }}">{{ c.smiles | truncate(42, True, '...') }}</span>
+                </a>
+                {% endfor %}
+                </div>
+            </div>
+        </details>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+>>>>>>> 6af0da947ebc716999e1d06a2c855d5af32f7722
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/3Dmol-cdn.js"></script>
+<script src="/static/js/library.js"></script>
 <script src="/static/js/pubchem-search.js"></script>
 <script src="/static/vendor/jsme/jsme.nocache.js" onerror="window.__jsmeMissing=true"></script>
 <script src="/static/js/draw.js"></script>
@@ -119,6 +197,22 @@
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".help-tip")) closeHelp();
     });
+
+    const moreBtn = document.getElementById("btn-filter-more");
+    const menu = document.getElementById("filter-more-menu");
+    if (moreBtn && menu) {
+      moreBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = menu.hidden;
+        menu.hidden = !open;
+        moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", () => {
+        menu.hidden = true;
+        moreBtn.setAttribute("aria-expanded", "false");
+      });
+      menu.addEventListener("click", (e) => e.stopPropagation());
+    }
 
     if (window.lucide) lucide.createIcons();
   })();

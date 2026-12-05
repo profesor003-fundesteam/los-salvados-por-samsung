@@ -1,0 +1,1647 @@
+[
+  {
+    "cid": 317,
+    "name": "((5-(6-Aminopurin-9-yl)-4-hydroxy-3-phosphonooxyoxolan-2-yl)methoxy-hydroxyphosphoryl) (3-hydroxy-2,2-dimethyl-4-oxo-4-((3-oxo-3-(2-sulfanylethylamino)propyl)amino)butyl) hydrogen phosphate",
+    "smiles": "CC(C)(COP(=O)(O)OP(=O)(O)OCC1OC(n2cnc3c(N)ncnc32)C(O)C1OP(=O)(O)O)C(O)C(=O)NCCC(=O)NCCS",
+    "formula": "C21H36N7O16P3S",
+    "molecular_weight": "767.5"
+  },
+  {
+    "cid": 43,
+    "name": "(+-)-2-Hydroxyglutaric acid",
+    "smiles": "O=C(O)CCC(O)C(=O)O",
+    "formula": "C5H8O5",
+    "molecular_weight": "148.11"
+  },
+  {
+    "cid": 144,
+    "name": "(+-)-5-Hydroxytryptophan",
+    "smiles": "NC(Cc1c[nH]c2ccc(O)cc12)C(=O)O",
+    "formula": "C11H12N2O3",
+    "molecular_weight": "220.22"
+  },
+  {
+    "cid": 424,
+    "name": "(+-)-Aspartic Acid",
+    "smiles": "NC(CC(=O)O)C(=O)O",
+    "formula": "C4H7NO4",
+    "molecular_weight": "133.10"
+  },
+  {
+    "cid": 778,
+    "name": "(+-)-Homocysteine",
+    "smiles": "NC(CCS)C(=O)O",
+    "formula": "C4H9NO2S",
+    "molecular_weight": "135.19"
+  },
+  {
+    "cid": 224,
+    "name": "(5-(6-Aminopurin-9-yl)-3,4-dihydroxyoxolan-2-yl)methyl dihydrogen phosphate",
+    "smiles": "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)O)C(O)C1O",
+    "formula": "C10H14N5O7P",
+    "molecular_weight": "347.22"
+  },
+  {
+    "cid": 4610,
+    "name": "1,2-Diaminocyclohexane",
+    "smiles": "NC1CCCCC1N",
+    "formula": "C6H14N2",
+    "molecular_weight": "114.19"
+  },
+  {
+    "cid": 32,
+    "name": "1,3-Butadiene-1,1,4-tricarboxylic acid",
+    "smiles": "O=C(O)C=CC=C(C(=O)O)C(=O)O",
+    "formula": "C7H6O6",
+    "molecular_weight": "186.12"
+  },
+  {
+    "cid": 16,
+    "name": "1,8-Diazacyclotetradecane-2,9-dione",
+    "smiles": "O=C1CCCCCNC(=O)CCCCCN1",
+    "formula": "C12H22N2O2",
+    "molecular_weight": "226.32"
+  },
+  {
+    "cid": 640,
+    "name": "1-(2-Deoxypentofuranosyl)pyrimidine-2,4(1H,3H)-dione",
+    "smiles": "O=c1ccn(C2CC(O)C(CO)O2)c(=O)[nH]1",
+    "formula": "C9H12N2O5",
+    "molecular_weight": "228.20"
+  },
+  {
+    "cid": 263,
+    "name": "1-Butanol",
+    "smiles": "CCCCO",
+    "formula": "C4H10O",
+    "molecular_weight": "74.12"
+  },
+  {
+    "cid": 85,
+    "name": "1-propanaminium, 3-carboxy-2-hydroxy-n,n,n-trimethyl-, inner salt",
+    "smiles": "C[N+](C)(C)CC(O)CC(=O)O",
+    "formula": "C7H16NO3+",
+    "molecular_weight": "162.21"
+  },
+  {
+    "cid": 1031,
+    "name": "1-Propanol",
+    "smiles": "CCCO",
+    "formula": "C3H8O",
+    "molecular_weight": "60.10"
+  },
+  {
+    "cid": 1474,
+    "name": "2,2'-Bipyridine",
+    "smiles": "c1ccc(-c2ccccn2)nc1",
+    "formula": "C10H8N2",
+    "molecular_weight": "156.18"
+  },
+  {
+    "cid": 262,
+    "name": "2,3-Butanediol",
+    "smiles": "CC(O)C(C)O",
+    "formula": "C4H10O2",
+    "molecular_weight": "90.12"
+  },
+  {
+    "cid": 364,
+    "name": "2,3-Diaminopropionic acid",
+    "smiles": "NCC(N)C(=O)O",
+    "formula": "C3H8N2O2",
+    "molecular_weight": "104.11"
+  },
+  {
+    "cid": 17,
+    "name": "2,3-Dihydro-2,6-pyridinedicarboxylic acid",
+    "smiles": "O=C(O)C1=NC(C(=O)O)CC=C1",
+    "formula": "C7H7NO4",
+    "molecular_weight": "169.13"
+  },
+  {
+    "cid": 20,
+    "name": "2,3-Dihydroxybenzenepropanoic acid",
+    "smiles": "O=C(O)CCc1cccc(O)c1O",
+    "formula": "C9H10O4",
+    "molecular_weight": "182.17"
+  },
+  {
+    "cid": 19,
+    "name": "2,3-Dihydroxybenzoic Acid",
+    "smiles": "O=C(O)c1cccc(O)c1O",
+    "formula": "C7H6O4",
+    "molecular_weight": "154.12"
+  },
+  {
+    "cid": 1486,
+    "name": "2,4-D",
+    "smiles": "O=C(O)COc1ccc(Cl)cc1Cl",
+    "formula": "C8H6Cl2O3",
+    "molecular_weight": null
+  },
+  {
+    "cid": 470,
+    "name": "2,4-Diaminobutyric acid",
+    "smiles": "NCCC(N)C(=O)O",
+    "formula": "C4H10N2O2",
+    "molecular_weight": "118.13"
+  },
+  {
+    "cid": 63,
+    "name": "2,4-Diaminopentanoic acid",
+    "smiles": "CC(N)CC(N)C(=O)O",
+    "formula": "C5H12N2O2",
+    "molecular_weight": "132.16"
+  },
+  {
+    "cid": 66,
+    "name": "2,5-Dichlorophenol",
+    "smiles": "Oc1cc(Cl)ccc1Cl",
+    "formula": "C6H4Cl2O",
+    "molecular_weight": "163.00"
+  },
+  {
+    "cid": 67,
+    "name": "2,5-Diketogluconsaure",
+    "smiles": "O=C(O)C(=O)C(O)C(O)C(=O)CO",
+    "formula": "C6H8O7",
+    "molecular_weight": "192.12"
+  },
+  {
+    "cid": 191,
+    "name": "2-(6-Aminopurin-9-yl)-5-(hydroxymethyl)oxolane-3,4-diol",
+    "smiles": "Nc1ncnc2c1ncn2C1OC(CO)C(O)C1O",
+    "formula": "C10H13N5O4",
+    "molecular_weight": "267.24"
+  },
+  {
+    "cid": 22,
+    "name": "2-Acetolactate",
+    "smiles": "CC(=O)C(C)(O)C(=O)O",
+    "formula": "C5H8O4",
+    "molecular_weight": "132.11"
+  },
+  {
+    "cid": 205,
+    "name": "2-Amino-3-hydroxybutanoic acid",
+    "smiles": "CC(O)C(N)C(=O)O",
+    "formula": "C4H9NO3",
+    "molecular_weight": "119.12"
+  },
+  {
+    "cid": 423,
+    "name": "2-Amino-4-oxopentanoic acid",
+    "smiles": "CC(=O)CC(N)C(=O)O",
+    "formula": "C5H9NO3",
+    "molecular_weight": "131.13"
+  },
+  {
+    "cid": 30,
+    "name": "2-Amino-6-oxo-2,4-hexadienoic acid",
+    "smiles": "NC(=CC=CC=O)C(=O)O",
+    "formula": "C6H7NO3",
+    "molecular_weight": "141.12"
+  },
+  {
+    "cid": 595,
+    "name": "2-Azaniumyl-3-((2-Azaniumyl-2-Carboxylatoethyl)Disulfanyl)Propanoate",
+    "smiles": "NC(CSSCC(N)C(=O)O)C(=O)O",
+    "formula": "C6H12N2O4S2",
+    "molecular_weight": "240.3"
+  },
+  {
+    "cid": 745,
+    "name": "2-Azaniumyl-5-((1-(Carboxymethylamino)-1-Oxo-3-Sulfanylpropan-2-Yl)Amino)-5-Oxopentanoate",
+    "smiles": "NC(CCC(=O)NC(CS)C(=O)NCC(=O)O)C(=O)O",
+    "formula": "C10H17N3O6S",
+    "molecular_weight": "307.33"
+  },
+  {
+    "cid": 207,
+    "name": "2-Azaniumyl-6-oxohexanoate",
+    "smiles": "NC(CCCC=O)C(=O)O",
+    "formula": "C6H11NO3",
+    "molecular_weight": "145.16"
+  },
+  {
+    "cid": 34,
+    "name": "2-Chloroethanol",
+    "smiles": "OCCCl",
+    "formula": "C2H5ClO",
+    "molecular_weight": "80.51"
+  },
+  {
+    "cid": 40,
+    "name": "2-Deoxyhexopyranose",
+    "smiles": "OCC1OC(O)CC(O)C1O",
+    "formula": "C6H12O5",
+    "molecular_weight": "164.16"
+  },
+  {
+    "cid": 346,
+    "name": "2-Hydroxymethyl-6-(4-hydroxy-phenoxy)-tetrahydro-pyran-3,4,5-triol",
+    "smiles": "OCC1OC(Oc2ccc(O)cc2)C(O)C(O)C1O",
+    "formula": "C12H16O7",
+    "molecular_weight": "272.25"
+  },
+  {
+    "cid": 1567,
+    "name": "2-Mercaptoethanol",
+    "smiles": "OCCS",
+    "formula": "C2H6OS",
+    "molecular_weight": "78.14"
+  },
+  {
+    "cid": 71,
+    "name": "2-Oxoadipic acid",
+    "smiles": "O=C(O)CCCC(=O)C(=O)O",
+    "formula": "C6H8O5",
+    "molecular_weight": "160.12"
+  },
+  {
+    "cid": 58,
+    "name": "2-Oxobutanoic Acid",
+    "smiles": "CCC(=O)C(=O)O",
+    "formula": "C4H6O3",
+    "molecular_weight": "102.09"
+  },
+  {
+    "cid": 51,
+    "name": "2-Oxoglutaric Acid",
+    "smiles": "O=C(O)CCC(=O)C(=O)O",
+    "formula": "C5H6O5",
+    "molecular_weight": "146.10"
+  },
+  {
+    "cid": 59,
+    "name": "2-Phosphoglyceric Acid",
+    "smiles": "O=C(O)C(CO)OP(=O)(O)O",
+    "formula": "C3H7O7P",
+    "molecular_weight": "186.06"
+  },
+  {
+    "cid": 392,
+    "name": "3,6-Diaminohexanoic acid",
+    "smiles": "NCCCC(N)CC(=O)O",
+    "formula": "C6H14N2O2",
+    "molecular_weight": "146.19"
+  },
+  {
+    "cid": 2680,
+    "name": "3-(4-((4-(Aminomethyl)cyclohexane-1-carbonyl)oxy)phenyl)propanoic acid",
+    "smiles": "NCC1CCC(C(=O)Oc2ccc(CCC(=O)O)cc2)CC1",
+    "formula": "C17H23NO4",
+    "molecular_weight": "305.4"
+  },
+  {
+    "cid": 86,
+    "name": "3-Hydroxyanthranilic Acid",
+    "smiles": "Nc1c(O)cccc1C(=O)O",
+    "formula": "C7H7NO3",
+    "molecular_weight": "153.14"
+  },
+  {
+    "cid": 102,
+    "name": "3-Hydroxybenzyl alcohol",
+    "smiles": "OCc1cccc(O)c1",
+    "formula": "C7H8O2",
+    "molecular_weight": "124.14"
+  },
+  {
+    "cid": 87,
+    "name": "3-Hydroxyisobutyric acid",
+    "smiles": "CC(CO)C(=O)O",
+    "formula": "C4H8O3",
+    "molecular_weight": "104.10"
+  },
+  {
+    "cid": 36,
+    "name": "3-Isopropylmalic Acid",
+    "smiles": "CC(C)C(C(=O)O)C(O)C(=O)O",
+    "formula": "C7H12O5",
+    "molecular_weight": "176.17"
+  },
+  {
+    "cid": 49,
+    "name": "3-Methyl-2-oxobutanoic acid",
+    "smiles": "CC(C)C(=O)C(=O)O",
+    "formula": "C5H8O3",
+    "molecular_weight": "116.11"
+  },
+  {
+    "cid": 308,
+    "name": "3-Phenylprop-2-En-1-Ol",
+    "smiles": "OCC=Cc1ccccc1",
+    "formula": "C9H10O",
+    "molecular_weight": "134.17"
+  },
+  {
+    "cid": 307,
+    "name": "3-Phenylprop-2-Enal",
+    "smiles": "O=CC=Cc1ccccc1",
+    "formula": "C9H8O",
+    "molecular_weight": "132.16"
+  },
+  {
+    "cid": 729,
+    "name": "3-Phosphoglyceraldehyde",
+    "smiles": "O=CC(O)COP(=O)(O)O",
+    "formula": "C3H7O6P",
+    "molecular_weight": "170.06"
+  },
+  {
+    "cid": 724,
+    "name": "3-Phosphoglycerate",
+    "smiles": "O=C(O)C(O)COP(=O)(O)O",
+    "formula": "C3H7O7P",
+    "molecular_weight": "186.06"
+  },
+  {
+    "cid": 596,
+    "name": "4-Amino-1-pentofuranosyl-2(1H)-pyrimidinone",
+    "smiles": "Nc1ccn(C2OC(CO)C(O)C2O)c(=O)n1",
+    "formula": "C9H13N3O5",
+    "molecular_weight": "243.22"
+  },
+  {
+    "cid": 118,
+    "name": "4-Aminobutanal",
+    "smiles": "NCCCC=O",
+    "formula": "C4H9NO",
+    "molecular_weight": "87.12"
+  },
+  {
+    "cid": 322,
+    "name": "4-Coumaric acid",
+    "smiles": "O=C(O)C=Cc1ccc(O)cc1",
+    "formula": "C9H8O3",
+    "molecular_weight": "164.16"
+  },
+  {
+    "cid": 38,
+    "name": "4-Hydroxy-3,3-dimethyl-2-oxobutanoic acid",
+    "smiles": "CC(C)(CO)C(=O)C(=O)O",
+    "formula": "C6H10O4",
+    "molecular_weight": "146.14"
+  },
+  {
+    "cid": 126,
+    "name": "4-Hydroxybenzaldehyde",
+    "smiles": "O=Cc1ccc(O)cc1",
+    "formula": "C7H6O2",
+    "molecular_weight": "122.12"
+  },
+  {
+    "cid": 135,
+    "name": "4-Hydroxybenzoic Acid",
+    "smiles": "O=C(O)c1ccc(O)cc1",
+    "formula": "C7H6O3",
+    "molecular_weight": "138.12"
+  },
+  {
+    "cid": 825,
+    "name": "4-Hydroxyproline",
+    "smiles": "O=C(O)C1CC(O)CN1",
+    "formula": "C5H9NO3",
+    "molecular_weight": "131.13"
+  },
+  {
+    "cid": 378,
+    "name": "4-Nitrophenyl Phosphate",
+    "smiles": "O=[N+]([O-])c1ccc(OP(=O)(O)O)cc1",
+    "formula": "C6H6NO6P",
+    "molecular_weight": "219.09"
+  },
+  {
+    "cid": 3,
+    "name": "5,6-Dihydroxycyclohexa-1,3-diene-1-carboxylic acid",
+    "smiles": "O=C(O)C1=CC=CC(O)C1O",
+    "formula": "C7H8O4",
+    "molecular_weight": "156.14"
+  },
+  {
+    "cid": 253,
+    "name": "5-(2-oxo-hexahydro-1H-thieno(3,4-d)imidazolidin-4-yl)pentanoic acid",
+    "smiles": "O=C(O)CCCCC1SCC2NC(=O)NC21",
+    "formula": "C10H16N2O3S",
+    "molecular_weight": "244.31"
+  },
+  {
+    "cid": 137,
+    "name": "5-Aminolevulinic Acid",
+    "smiles": "NCC(=O)CCC(=O)O",
+    "formula": "C5H9NO3",
+    "molecular_weight": "131.13"
+  },
+  {
+    "cid": 138,
+    "name": "5-Aminovaleric acid",
+    "smiles": "NCCCCC(=O)O",
+    "formula": "C5H11NO2",
+    "molecular_weight": "117.15"
+  },
+  {
+    "cid": 167,
+    "name": "6,7-Dihydropteridine",
+    "smiles": "c1ncc2c(n1)=NCCN=2",
+    "formula": "C6H6N4",
+    "molecular_weight": "134.14"
+  },
+  {
+    "cid": 564,
+    "name": "6-Aminohexanoic Acid",
+    "smiles": "NCCCCCC(=O)O",
+    "formula": "C6H13NO2",
+    "molecular_weight": "131.17"
+  },
+  {
+    "cid": 208,
+    "name": "6-O-Phosphonohexopyranose",
+    "smiles": "O=P(O)(O)OCC1OC(O)C(O)C(O)C1O",
+    "formula": "C6H13O9P",
+    "molecular_weight": "260.14"
+  },
+  {
+    "cid": 1070,
+    "name": "a Retinal",
+    "smiles": "CC(C=CC=C(C)C=CC1=C(C)CCCC1(C)C)=CC=O",
+    "formula": "C20H28O",
+    "molecular_weight": "284.4"
+  },
+  {
+    "cid": 1982,
+    "name": "Acephate",
+    "smiles": "COP(=O)(NC(C)=O)SC",
+    "formula": "C4H10NO3PS",
+    "molecular_weight": "183.17"
+  },
+  {
+    "cid": 177,
+    "name": "Acetaldehyde",
+    "smiles": "CC=O",
+    "formula": "C2H4O",
+    "molecular_weight": "44.05"
+  },
+  {
+    "cid": 178,
+    "name": "Acetamide",
+    "smiles": "CC(N)=O",
+    "formula": "C2H5NO",
+    "molecular_weight": "59.07"
+  },
+  {
+    "cid": 175,
+    "name": "Acetate",
+    "smiles": "CC(=O)[O-]",
+    "formula": "C2H3O2-",
+    "molecular_weight": "59.04"
+  },
+  {
+    "cid": 176,
+    "name": "Acetic Acid",
+    "smiles": "CC(=O)O",
+    "formula": "C2H4O2",
+    "molecular_weight": "60.05"
+  },
+  {
+    "cid": 96,
+    "name": "Acetoacetic Acid",
+    "smiles": "CC(=O)CC(=O)O",
+    "formula": "C4H6O3",
+    "molecular_weight": "102.09"
+  },
+  {
+    "cid": 1988,
+    "name": "Acetochlor",
+    "smiles": "CCOCN(C(=O)CCl)c1c(C)cccc1CC",
+    "formula": "C14H20ClNO2",
+    "molecular_weight": "269.77"
+  },
+  {
+    "cid": 179,
+    "name": "Acetoin",
+    "smiles": "CC(=O)C(C)O",
+    "formula": "C4H8O2",
+    "molecular_weight": "88.11"
+  },
+  {
+    "cid": 180,
+    "name": "Acetone",
+    "smiles": "CC(C)=O",
+    "formula": "C3H6O",
+    "molecular_weight": "58.08"
+  },
+  {
+    "cid": 190,
+    "name": "Adenine",
+    "smiles": "Nc1ncnc2nc[nH]c12",
+    "formula": "C5H5N5",
+    "molecular_weight": "135.13"
+  },
+  {
+    "cid": 196,
+    "name": "Adipic Acid",
+    "smiles": "O=C(O)CCCCC(=O)O",
+    "formula": "C6H10O4",
+    "molecular_weight": "146.14"
+  },
+  {
+    "cid": 199,
+    "name": "Agmatine",
+    "smiles": "NCCCCN=C(N)N",
+    "formula": "C5H14N4",
+    "molecular_weight": "130.19"
+  },
+  {
+    "cid": 9570071,
+    "name": "Aldicarb",
+    "smiles": "CNC(=O)O/N=C/C(C)(C)SC",
+    "formula": "C7H14N2O2S",
+    "molecular_weight": null
+  },
+  {
+    "cid": 363,
+    "name": "Aminoacetaldehyde",
+    "smiles": "NCC=O",
+    "formula": "C2H5NO",
+    "molecular_weight": "59.07"
+  },
+  {
+    "cid": 1639,
+    "name": "Amitrole",
+    "smiles": "Nc1ncn[nH]1",
+    "formula": "C2H4N4",
+    "molecular_weight": "84.08"
+  },
+  {
+    "cid": 222,
+    "name": "Ammonia",
+    "smiles": "N",
+    "formula": "H3N",
+    "molecular_weight": "17.031"
+  },
+  {
+    "cid": 892,
+    "name": "An inositol",
+    "smiles": "OC1C(O)C(O)C(O)C(O)C1O",
+    "formula": "C6H12O6",
+    "molecular_weight": "180.16"
+  },
+  {
+    "cid": 227,
+    "name": "Anthranilic Acid",
+    "smiles": "Nc1ccccc1C(=O)O",
+    "formula": "C7H7NO2",
+    "molecular_weight": "137.14"
+  },
+  {
+    "cid": 2256,
+    "name": "Atrazine",
+    "smiles": "CCNc1nc(Cl)nc(NC(C)C)n1",
+    "formula": "C8H14ClN5",
+    "molecular_weight": null
+  },
+  {
+    "cid": 2265,
+    "name": "Azathioprine",
+    "smiles": "Cn1cnc([N+](=O)[O-])c1Sc1ncnc2nc[nH]c12",
+    "formula": "C9H7N7O2S",
+    "molecular_weight": "277.27"
+  },
+  {
+    "cid": 240,
+    "name": "Benzaldehyde",
+    "smiles": "O=Cc1ccccc1",
+    "formula": "C7H6O",
+    "molecular_weight": "106.12"
+  },
+  {
+    "cid": 241,
+    "name": "Benzene",
+    "smiles": "c1ccccc1",
+    "formula": "C6H6",
+    "molecular_weight": "78.11"
+  },
+  {
+    "cid": 107,
+    "name": "Benzenepropanoic acid",
+    "smiles": "O=C(O)CCc1ccccc1",
+    "formula": "C9H10O2",
+    "molecular_weight": "150.17"
+  },
+  {
+    "cid": 239,
+    "name": "Beta-Alanine",
+    "smiles": "NCCC(=O)O",
+    "formula": "C3H7NO2",
+    "molecular_weight": "89.09"
+  },
+  {
+    "cid": 255,
+    "name": "Bis(p-nitrophenyl) phosphate",
+    "smiles": "O=[N+]([O-])c1ccc(OP(=O)(O)Oc2ccc([N+](=O)[O-])cc2)cc1",
+    "formula": "C12H9N2O8P",
+    "molecular_weight": "340.18"
+  },
+  {
+    "cid": 259,
+    "name": "Bromide ion",
+    "smiles": "[Br-]",
+    "formula": "Br-",
+    "molecular_weight": "79.90"
+  },
+  {
+    "cid": 4965,
+    "name": "Bromomethyl 4-methoxyphenyl ketone",
+    "smiles": "COc1ccc(C(=O)CBr)cc1",
+    "formula": "C9H9BrO2",
+    "molecular_weight": "229.07"
+  },
+  {
+    "cid": 264,
+    "name": "Butyric Acid",
+    "smiles": "CCCC(=O)O",
+    "formula": "C4H8O2",
+    "molecular_weight": "88.11"
+  },
+  {
+    "cid": 2519,
+    "name": "Caffeine",
+    "smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+    "formula": "C8H10N4O2",
+    "molecular_weight": "194.19"
+  },
+  {
+    "cid": 2537,
+    "name": "Camphor",
+    "smiles": "CC12CCC(CC1=O)C2(C)C",
+    "formula": "C10H16O",
+    "molecular_weight": "152.23"
+  },
+  {
+    "cid": 277,
+    "name": "Carbamic Acid",
+    "smiles": "NC(=O)O",
+    "formula": "CH3NO2",
+    "molecular_weight": "61.040"
+  },
+  {
+    "cid": 6129,
+    "name": "Carbaryl",
+    "smiles": "CNC(=O)Oc1cccc2ccccc12",
+    "formula": "C12H11NO2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 280,
+    "name": "Carbon Dioxide",
+    "smiles": "O=C=O",
+    "formula": "CO2",
+    "molecular_weight": "44.009"
+  },
+  {
+    "cid": 281,
+    "name": "Carbon Monoxide",
+    "smiles": "[C-]#[O+]",
+    "formula": "CO",
+    "molecular_weight": "28.010"
+  },
+  {
+    "cid": 767,
+    "name": "Carbonic Acid",
+    "smiles": "O=C(O)O",
+    "formula": "CH2O3",
+    "molecular_weight": "62.025"
+  },
+  {
+    "cid": 2576,
+    "name": "Carisoprodol",
+    "smiles": "CCCC(C)(COC(N)=O)COC(=O)NC(C)C",
+    "formula": "C12H24N2O4",
+    "molecular_weight": "260.33"
+  },
+  {
+    "cid": 312,
+    "name": "Chloride",
+    "smiles": "[Cl-]",
+    "formula": "Cl-",
+    "molecular_weight": "35.45"
+  },
+  {
+    "cid": 300,
+    "name": "Chloroacetic Acid",
+    "smiles": "O=C(O)CCl",
+    "formula": "C2H3ClO2",
+    "molecular_weight": "94.50"
+  },
+  {
+    "cid": 15910,
+    "name": "Chlorothalonil",
+    "smiles": "N#Cc1c(Cl)c(Cl)c(Cl)c(C#N)c1Cl",
+    "formula": "C8Cl4N2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 2730,
+    "name": "Chlorpyrifos",
+    "smiles": "CCOP(=S)(OCC)Oc1nc(Cl)c(Cl)cc1Cl",
+    "formula": "C9H11Cl3NO3PS",
+    "molecular_weight": null
+  },
+  {
+    "cid": 305,
+    "name": "Choline",
+    "smiles": "C[N+](C)(C)CCO",
+    "formula": "C5H14NO+",
+    "molecular_weight": "104.17"
+  },
+  {
+    "cid": 1065,
+    "name": "Cinchonan-9-ol, 6'-methoxy-, (8alpha,9R)-",
+    "smiles": "C=CC1CN2CCC1CC2C(O)c1ccnc2ccc(OC)cc12",
+    "formula": "C20H24N2O2",
+    "molecular_weight": "324.4"
+  },
+  {
+    "cid": 311,
+    "name": "Citric Acid",
+    "smiles": "O=C(O)CC(O)(CC(=O)O)C(=O)O",
+    "formula": "C6H8O7",
+    "molecular_weight": "192.12"
+  },
+  {
+    "cid": 833,
+    "name": "Citrulline, (+-)-",
+    "smiles": "NC(=O)NCCCC(N)C(=O)O",
+    "formula": "C6H13N3O3",
+    "molecular_weight": "175.19"
+  },
+  {
+    "cid": 2780,
+    "name": "Clebopride",
+    "smiles": "COc1cc(N)c(Cl)cc1C(=O)NC1CCN(Cc2ccccc2)CC1",
+    "formula": "C20H24ClN3O2",
+    "molecular_weight": "373.9"
+  },
+  {
+    "cid": 586,
+    "name": "Creatine",
+    "smiles": "CN(CC(=O)O)C(=N)N",
+    "formula": "C4H9N3O2",
+    "molecular_weight": "131.13"
+  },
+  {
+    "cid": 588,
+    "name": "creatinine",
+    "smiles": "CN1CC(=O)N=C1N",
+    "formula": "C4H7N3O",
+    "molecular_weight": "113.12"
+  },
+  {
+    "cid": 2912,
+    "name": "Cypermethrin",
+    "smiles": "CC1(C)C(C=C(Cl)Cl)C1C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1",
+    "formula": "C22H19Cl2NO3",
+    "molecular_weight": null
+  },
+  {
+    "cid": 314,
+    "name": "Cytosine arabinoside monophosphate",
+    "smiles": "Nc1ccn(C2OC(COP(=O)(O)O)C(O)C2O)c(=O)n1",
+    "formula": "C9H14N3O8P",
+    "molecular_weight": "323.20"
+  },
+  {
+    "cid": 637,
+    "name": "Cytosine Deoxyribonucleoside",
+    "smiles": "Nc1ccn(C2CC(O)C(CO)O2)c(=O)n1",
+    "formula": "C9H13N3O4",
+    "molecular_weight": "227.22"
+  },
+  {
+    "cid": 40585,
+    "name": "Deltamethrin",
+    "smiles": "CC1(C)[C@H](C(=O)O[C@H](C#N)c2cccc(Oc3ccccc3)c2)[C@@H]1C=C(Br)Br",
+    "formula": "C22H19Br2NO3",
+    "molecular_weight": null
+  },
+  {
+    "cid": 2140,
+    "name": "Diatrizoate",
+    "smiles": "CC(=O)Nc1c(I)c(NC(C)=O)c(I)c(C(=O)O)c1I",
+    "formula": "C11H9I3N2O4",
+    "molecular_weight": "613.91"
+  },
+  {
+    "cid": 3016,
+    "name": "Diazepam",
+    "smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+    "formula": "C16H13ClN2O",
+    "molecular_weight": "284.74"
+  },
+  {
+    "cid": 86173,
+    "name": "Difenoconazole",
+    "smiles": "CC1COC(Cn2cncn2)(c2ccc(Oc3ccc(Cl)cc3)cc2Cl)O1",
+    "formula": "C19H17Cl2N3O3",
+    "molecular_weight": null
+  },
+  {
+    "cid": 660,
+    "name": "Dihydrocoumarin",
+    "smiles": "O=C1CCc2ccccc2O1",
+    "formula": "C9H8O2",
+    "molecular_weight": "148.16"
+  },
+  {
+    "cid": 1003,
+    "name": "Dihydrogenphosphate",
+    "smiles": "O=P([O-])(O)O",
+    "formula": "H2O4P-",
+    "molecular_weight": "96.987"
+  },
+  {
+    "cid": 421,
+    "name": "Dihydrolipoic Acid",
+    "smiles": "O=C(O)CCCCC(S)CCS",
+    "formula": "C8H16O2S2",
+    "molecular_weight": "208.3"
+  },
+  {
+    "cid": 668,
+    "name": "Dihydroxyacetone Phosphate",
+    "smiles": "O=C(CO)COP(=O)(O)O",
+    "formula": "C3H7O6P",
+    "molecular_weight": "170.06"
+  },
+  {
+    "cid": 3082,
+    "name": "Dimethoate",
+    "smiles": "CNC(=O)CSP(=S)(OC)OC",
+    "formula": "C5H12NO3PS2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 61,
+    "name": "Diphosphoglyceric acid",
+    "smiles": "O=C(O)C(COP(=O)(O)O)OP(=O)(O)O",
+    "formula": "C3H8O10P2",
+    "molecular_weight": "266.04"
+  },
+  {
+    "cid": 602,
+    "name": "DL-alanine",
+    "smiles": "CC(N)C(=O)O",
+    "formula": "C3H7NO2",
+    "molecular_weight": "89.09"
+  },
+  {
+    "cid": 854,
+    "name": "DL-Arabinose",
+    "smiles": "O=CC(O)C(O)C(O)CO",
+    "formula": "C5H10O5",
+    "molecular_weight": "150.13"
+  },
+  {
+    "cid": 232,
+    "name": "DL-Arginine",
+    "smiles": "NC(N)=NCCCC(N)C(=O)O",
+    "formula": "C6H14N4O2",
+    "molecular_weight": "174.20"
+  },
+  {
+    "cid": 236,
+    "name": "DL-Asparagine",
+    "smiles": "NC(=O)CC(N)C(=O)O",
+    "formula": "C4H8N2O3",
+    "molecular_weight": "132.12"
+  },
+  {
+    "cid": 288,
+    "name": "DL-Carnitine",
+    "smiles": "C[N+](C)(C)CC(O)CC(=O)[O-]",
+    "formula": "C7H15NO3",
+    "molecular_weight": "161.20"
+  },
+  {
+    "cid": 594,
+    "name": "DL-cysteine",
+    "smiles": "NC(CS)C(=O)O",
+    "formula": "C3H7NO2S",
+    "molecular_weight": "121.16"
+  },
+  {
+    "cid": 611,
+    "name": "DL-Glutamic acid",
+    "smiles": "NC(CCC(=O)O)C(=O)O",
+    "formula": "C5H9NO4",
+    "molecular_weight": "147.13"
+  },
+  {
+    "cid": 738,
+    "name": "DL-Glutamine",
+    "smiles": "NC(=O)CCC(N)C(=O)O",
+    "formula": "C5H10N2O3",
+    "molecular_weight": "146.14"
+  },
+  {
+    "cid": 773,
+    "name": "DL-histidine",
+    "smiles": "NC(Cc1cnc[nH]1)C(=O)O",
+    "formula": "C6H9N3O2",
+    "molecular_weight": "155.15"
+  },
+  {
+    "cid": 824,
+    "name": "DL-norvaline",
+    "smiles": "CCCC(N)C(=O)O",
+    "formula": "C5H11NO2",
+    "molecular_weight": "117.15"
+  },
+  {
+    "cid": 617,
+    "name": "DL-Serine",
+    "smiles": "NC(CO)C(=O)O",
+    "formula": "C3H7NO3",
+    "molecular_weight": "105.09"
+  },
+  {
+    "cid": 702,
+    "name": "Ethanol",
+    "smiles": "CCO",
+    "formula": "C2H6O",
+    "molecular_weight": "46.07"
+  },
+  {
+    "cid": 700,
+    "name": "Ethanolamine",
+    "smiles": "NCCO",
+    "formula": "C2H7NO",
+    "molecular_weight": "61.08"
+  },
+  {
+    "cid": 3289,
+    "name": "Ethoprophos",
+    "smiles": "CCCSP(=O)(OCC)SCCC",
+    "formula": "C8H19O2PS2",
+    "molecular_weight": "242.3"
+  },
+  {
+    "cid": 174,
+    "name": "Ethylene Glycol",
+    "smiles": "OCCO",
+    "formula": "C2H6O2",
+    "molecular_weight": "62.07"
+  },
+  {
+    "cid": 712,
+    "name": "Formaldehyde",
+    "smiles": "C=O",
+    "formula": "CH2O",
+    "molecular_weight": "30.026"
+  },
+  {
+    "cid": 713,
+    "name": "Formamide",
+    "smiles": "NC=O",
+    "formula": "CH3NO",
+    "molecular_weight": "45.041"
+  },
+  {
+    "cid": 284,
+    "name": "Formic Acid",
+    "smiles": "O=CO",
+    "formula": "CH2O2",
+    "molecular_weight": "46.025"
+  },
+  {
+    "cid": 3440,
+    "name": "Furosemide",
+    "smiles": "NS(=O)(=O)c1cc(C(=O)O)c(NCc2ccco2)cc1Cl",
+    "formula": "C12H11ClN2O5S",
+    "molecular_weight": "330.74"
+  },
+  {
+    "cid": 370,
+    "name": "Gallic Acid",
+    "smiles": "O=C(O)c1cc(O)c(O)c(O)c1",
+    "formula": "C7H6O5",
+    "molecular_weight": "170.12"
+  },
+  {
+    "cid": 119,
+    "name": "Gamma-Aminobutyric Acid",
+    "smiles": "NCCCC(=O)O",
+    "formula": "C4H9NO2",
+    "molecular_weight": "103.12"
+  },
+  {
+    "cid": 133,
+    "name": "gamma-Trimethylaminobutyraldehyde",
+    "smiles": "C[N+](C)(C)CCCC=O",
+    "formula": "C7H16NO+",
+    "molecular_weight": "130.21"
+  },
+  {
+    "cid": 753,
+    "name": "Glycerol",
+    "smiles": "OCC(O)CO",
+    "formula": "C3H8O3",
+    "molecular_weight": "92.09"
+  },
+  {
+    "cid": 750,
+    "name": "Glycine",
+    "smiles": "NCC(=O)O",
+    "formula": "C2H5NO2",
+    "molecular_weight": "75.07"
+  },
+  {
+    "cid": 756,
+    "name": "Glycolaldehyde",
+    "smiles": "O=CCO",
+    "formula": "C2H4O2",
+    "molecular_weight": "60.05"
+  },
+  {
+    "cid": 3496,
+    "name": "Glyphosate",
+    "smiles": "O=C(O)CNCP(=O)(O)O",
+    "formula": "C3H8NO5P",
+    "molecular_weight": null
+  },
+  {
+    "cid": 294,
+    "name": "GlyTouCan:G06348JD",
+    "smiles": "OCC1OC(OC2C(CO)OC(O)C(O)C2O)C(O)C(O)C1O",
+    "formula": "C12H22O11",
+    "molecular_weight": "342.30"
+  },
+  {
+    "cid": 460,
+    "name": "Guaiacol",
+    "smiles": "COc1ccccc1O",
+    "formula": "C7H8O2",
+    "molecular_weight": "124.14"
+  },
+  {
+    "cid": 3559,
+    "name": "Haloperidol",
+    "smiles": "O=C(CCCN1CCC(O)(c2ccc(Cl)cc2)CC1)c1ccc(F)cc1",
+    "formula": "C21H23ClFNO2",
+    "molecular_weight": "375.9"
+  },
+  {
+    "cid": 727,
+    "name": "Hexachlorocyclohexane",
+    "smiles": "ClC1C(Cl)C(Cl)C(Cl)C(Cl)C1Cl",
+    "formula": "C6H6Cl6",
+    "molecular_weight": "290.8"
+  },
+  {
+    "cid": 453,
+    "name": "Hexitol",
+    "smiles": "OCC(O)C(O)C(O)C(O)CO",
+    "formula": "C6H14O6",
+    "molecular_weight": "182.17"
+  },
+  {
+    "cid": 1143,
+    "name": "Hexopyranosyl hexopyranoside",
+    "smiles": "OCC1OC(OC2OC(CO)C(O)C(O)C2O)C(O)C(O)C1O",
+    "formula": "C12H22O11",
+    "molecular_weight": "342.30"
+  },
+  {
+    "cid": 206,
+    "name": "Hexose",
+    "smiles": "OCC1OC(O)C(O)C(O)C1O",
+    "formula": "C6H12O6",
+    "molecular_weight": "180.16"
+  },
+  {
+    "cid": 464,
+    "name": "Hippuric Acid",
+    "smiles": "O=C(O)CNC(=O)c1ccccc1",
+    "formula": "C9H9NO3",
+    "molecular_weight": "179.17"
+  },
+  {
+    "cid": 779,
+    "name": "Homoserine, (+-)-",
+    "smiles": "NC(CCO)C(=O)O",
+    "formula": "C4H9NO3",
+    "molecular_weight": "119.12"
+  },
+  {
+    "cid": 313,
+    "name": "Hydrochloric Acid",
+    "smiles": "Cl",
+    "formula": "ClH",
+    "molecular_weight": "36.46"
+  },
+  {
+    "cid": 783,
+    "name": "Hydrogen",
+    "smiles": "[HH]",
+    "formula": "H2",
+    "molecular_weight": "2.016"
+  },
+  {
+    "cid": 260,
+    "name": "Hydrogen Bromide",
+    "smiles": "Br",
+    "formula": "BrH",
+    "molecular_weight": "80.91"
+  },
+  {
+    "cid": 784,
+    "name": "Hydrogen Peroxide",
+    "smiles": "OO",
+    "formula": "H2O2",
+    "molecular_weight": "34.015"
+  },
+  {
+    "cid": 402,
+    "name": "Hydrogen Sulfide",
+    "smiles": "S",
+    "formula": "H2S",
+    "molecular_weight": "34.08"
+  },
+  {
+    "cid": 787,
+    "name": "Hydroxylamine",
+    "smiles": "NO",
+    "formula": "H3NO",
+    "molecular_weight": "33.030"
+  },
+  {
+    "cid": 127,
+    "name": "Hydroxyphenylacetic acid",
+    "smiles": "O=C(O)Cc1ccc(O)cc1",
+    "formula": "C8H8O3",
+    "molecular_weight": "152.15"
+  },
+  {
+    "cid": 504,
+    "name": "Imidazolone",
+    "smiles": "O=C1CN=CN1",
+    "formula": "C3H4N2O",
+    "molecular_weight": "84.08"
+  },
+  {
+    "cid": 3715,
+    "name": "Indomethacin",
+    "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+    "formula": "C19H16ClNO4",
+    "molecular_weight": "357.8"
+  },
+  {
+    "cid": 9,
+    "name": "Inositol, 1-(dihydrogen phosphate)",
+    "smiles": "O=P(O)(O)OC1C(O)C(O)C(O)C(O)C1O",
+    "formula": "C6H13O9P",
+    "molecular_weight": "260.14"
+  },
+  {
+    "cid": 807,
+    "name": "Iodine",
+    "smiles": "II",
+    "formula": "I2",
+    "molecular_weight": "253.8089"
+  },
+  {
+    "cid": 1326,
+    "name": "Isocaffeine",
+    "smiles": "Cn1c(=O)c2ncn(C)c2n(C)c1=O",
+    "formula": "C8H10N4O2",
+    "molecular_weight": "194.19"
+  },
+  {
+    "cid": 39,
+    "name": "Keto-pantoyllactone",
+    "smiles": "CC1(C)COC(=O)C1=O",
+    "formula": "C6H8O3",
+    "molecular_weight": "128.13"
+  },
+  {
+    "cid": 6440557,
+    "name": "Lambda-cyhalothrin",
+    "smiles": "CC1(C)[C@H](/C=C(\\Cl)C(F)(F)F)[C@@H]1C(=O)O[C@@H](C#N)c1cccc(Oc2ccccc2)c1",
+    "formula": "C23H19ClF3NO3",
+    "molecular_weight": null
+  },
+  {
+    "cid": 4004,
+    "name": "Malathion",
+    "smiles": "CCOC(=O)CC(SP(=S)(OC)OC)C(=O)OCC",
+    "formula": "C10H19O6PS2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 3034368,
+    "name": "Mancozeb",
+    "smiles": "S=C([S-])NCCNC(=S)[S-].S=C([S-])NCCNC(=S)[S-].[Mn+2].[Zn+2]",
+    "formula": "C8H12MnN4S8Zn",
+    "molecular_weight": null
+  },
+  {
+    "cid": 4064,
+    "name": "Meprobamate",
+    "smiles": "CCCC(C)(COC(N)=O)COC(N)=O",
+    "formula": "C9H18N2O4",
+    "molecular_weight": "218.25"
+  },
+  {
+    "cid": 297,
+    "name": "Methane",
+    "smiles": "C",
+    "formula": "CH4",
+    "molecular_weight": "16.043"
+  },
+  {
+    "cid": 887,
+    "name": "Methanol",
+    "smiles": "CO",
+    "formula": "CH4O",
+    "molecular_weight": "32.042"
+  },
+  {
+    "cid": 4109,
+    "name": "Methomyl",
+    "smiles": "CNC(=O)ON=C(C)SC",
+    "formula": "C5H10N2O2S",
+    "molecular_weight": null
+  },
+  {
+    "cid": 4130,
+    "name": "Methyl parathion",
+    "smiles": "COP(=S)(OC)Oc1ccc([N+](=O)[O-])cc1",
+    "formula": "C8H10NO5PS",
+    "molecular_weight": null
+  },
+  {
+    "cid": 449,
+    "name": "Mevalonic Acid",
+    "smiles": "CC(O)(CCO)CC(=O)O",
+    "formula": "C6H12O4",
+    "molecular_weight": "148.16"
+  },
+  {
+    "cid": 949,
+    "name": "N,N-Dimethylaniline",
+    "smiles": "CN(C)c1ccccc1",
+    "formula": "C8H11N",
+    "molecular_weight": "121.18"
+  },
+  {
+    "cid": 673,
+    "name": "N,N-Dimethylglycine",
+    "smiles": "CN(C)CC(=O)O",
+    "formula": "C4H9NO2",
+    "molecular_weight": "103.12"
+  },
+  {
+    "cid": 111,
+    "name": "N-carbamoyl-beta-alanine",
+    "smiles": "NC(=O)NCCC(=O)O",
+    "formula": "C4H8N2O3",
+    "molecular_weight": "132.12"
+  },
+  {
+    "cid": 152,
+    "name": "N-Glycyl-5-O-phosphonopentofuranosylamine",
+    "smiles": "NCC(=O)NC1OC(COP(=O)(O)O)C(O)C1O",
+    "formula": "C7H15N2O8P",
+    "molecular_weight": "286.18"
+  },
+  {
+    "cid": 935,
+    "name": "Nickel",
+    "smiles": "[Ni]",
+    "formula": "Ni",
+    "molecular_weight": "58.693"
+  },
+  {
+    "cid": 947,
+    "name": "Nitrogen",
+    "smiles": "N#N",
+    "formula": "N2",
+    "molecular_weight": "28.014"
+  },
+  {
+    "cid": 4510,
+    "name": "Nitroglycerin",
+    "smiles": "O=[N+]([O-])OCC(CO[N+](=O)[O-])O[N+](=O)[O-]",
+    "formula": "C3H5N3O9",
+    "molecular_weight": "227.09"
+  },
+  {
+    "cid": 945,
+    "name": "Nitroxyl",
+    "smiles": "N=O",
+    "formula": "HNO",
+    "molecular_weight": "31.014"
+  },
+  {
+    "cid": 655,
+    "name": "O,O-diethyl phosphorothioate",
+    "smiles": "CCOP(O)(=S)OCC",
+    "formula": "C4H11O3PS",
+    "molecular_weight": "170.17"
+  },
+  {
+    "cid": 275,
+    "name": "O-((Aminoiminomethyl)amino)homoserine",
+    "smiles": "NC(N)=NOCCC(N)C(=O)O",
+    "formula": "C5H12N4O3",
+    "molecular_weight": "176.17"
+  },
+  {
+    "cid": 335,
+    "name": "O-Cresol",
+    "smiles": "Cc1ccccc1O",
+    "formula": "C7H8O",
+    "molecular_weight": "108.14"
+  },
+  {
+    "cid": 356,
+    "name": "Octane",
+    "smiles": "CCCCCCCC",
+    "formula": "C8H18",
+    "molecular_weight": "114.23"
+  },
+  {
+    "cid": 4581,
+    "name": "Octopamine",
+    "smiles": "NCC(O)c1ccc(O)cc1",
+    "formula": "C8H11NO2",
+    "molecular_weight": "153.18"
+  },
+  {
+    "cid": 303,
+    "name": "Ox bile extract",
+    "smiles": "CC(CCC(=O)O)C1CCC2C3C(O)CC4CC(O)CCC4(C)C3CC(O)C12C",
+    "formula": "C24H40O5",
+    "molecular_weight": "408.6"
+  },
+  {
+    "cid": 456,
+    "name": "Oxaluric acid",
+    "smiles": "NC(=O)NC(=O)C(=O)O",
+    "formula": "C3H4N2O4",
+    "molecular_weight": "132.08"
+  },
+  {
+    "cid": 977,
+    "name": "Oxygen",
+    "smiles": "O=O",
+    "formula": "O2",
+    "molecular_weight": "31.999"
+  },
+  {
+    "cid": 15939,
+    "name": "Paraquat",
+    "smiles": "C[n+]1ccc(-c2cc[n+](C)cc2)cc1",
+    "formula": "C12H14N2+2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 992,
+    "name": "Pentachlorophenol",
+    "smiles": "Oc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl",
+    "formula": "C6HCl5O",
+    "molecular_weight": "266.3"
+  },
+  {
+    "cid": 229,
+    "name": "Pentose",
+    "smiles": "OC1COC(O)C(O)C1O",
+    "formula": "C5H10O5",
+    "molecular_weight": "150.13"
+  },
+  {
+    "cid": 4756,
+    "name": "Phenazopyridine",
+    "smiles": "Nc1ccc(N=Nc2ccccc2)c(N)n1",
+    "formula": "C11H11N5",
+    "molecular_weight": "213.24"
+  },
+  {
+    "cid": 996,
+    "name": "Phenol",
+    "smiles": "Oc1ccccc1",
+    "formula": "C6H6O",
+    "molecular_weight": "94.11"
+  },
+  {
+    "cid": 4781,
+    "name": "Phenylbutazone",
+    "smiles": "CCCCC1C(=O)N(c2ccccc2)N(c2ccccc2)C1=O",
+    "formula": "C19H20N2O2",
+    "molecular_weight": "308.4"
+  },
+  {
+    "cid": 359,
+    "name": "Phloroglucinol",
+    "smiles": "Oc1cc(O)cc(O)c1",
+    "formula": "C6H6O3",
+    "molecular_weight": "126.11"
+  },
+  {
+    "cid": 529,
+    "name": "Phosphoglycolic Acid",
+    "smiles": "O=C(O)COP(=O)(O)O",
+    "formula": "C2H5O6P",
+    "molecular_weight": "156.03"
+  },
+  {
+    "cid": 546,
+    "name": "Phosphonoacetic Acid",
+    "smiles": "O=C(O)CP(=O)(O)O",
+    "formula": "C2H5O5P",
+    "molecular_weight": "140.03"
+  },
+  {
+    "cid": 1004,
+    "name": "Phosphoric Acid",
+    "smiles": "O=P(O)(O)O",
+    "formula": "H3O4P",
+    "molecular_weight": "97.995"
+  },
+  {
+    "cid": 106,
+    "name": "Phosphoserine",
+    "smiles": "NC(COP(=O)(O)O)C(=O)O",
+    "formula": "C3H8NO6P",
+    "molecular_weight": "185.07"
+  },
+  {
+    "cid": 238,
+    "name": "Phycoerythrin",
+    "smiles": "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)OP(=O)(O)OP(=O)(O)O)C(O)C1O",
+    "formula": "C10H16N5O13P3",
+    "molecular_weight": "507.18"
+  },
+  {
+    "cid": 849,
+    "name": "Pipecolic Acid",
+    "smiles": "O=C(O)C1CCCCN1",
+    "formula": "C6H11NO2",
+    "molecular_weight": "129.16"
+  },
+  {
+    "cid": 614,
+    "name": "proline dl-form",
+    "smiles": "O=C(O)C1CCCN1",
+    "formula": "C5H9NO2",
+    "molecular_weight": "115.13"
+  },
+  {
+    "cid": 527,
+    "name": "Propanal",
+    "smiles": "CCC=O",
+    "formula": "C3H6O",
+    "molecular_weight": "58.08"
+  },
+  {
+    "cid": 4933,
+    "name": "Propanil",
+    "smiles": "CCC(=O)Nc1ccc(Cl)c(Cl)c1",
+    "formula": "C9H9Cl2NO",
+    "molecular_weight": "218.08"
+  },
+  {
+    "cid": 43234,
+    "name": "Propiconazole",
+    "smiles": "CCCC1COC(Cn2cncn2)(c2ccc(Cl)cc2Cl)O1",
+    "formula": "C15H17Cl2N3O2",
+    "molecular_weight": null
+  },
+  {
+    "cid": 1030,
+    "name": "Propylene Glycol",
+    "smiles": "CC(O)CO",
+    "formula": "C3H8O2",
+    "molecular_weight": "76.09"
+  },
+  {
+    "cid": 72,
+    "name": "Protocatechuic Acid",
+    "smiles": "O=C(O)c1ccc(O)c(O)c1",
+    "formula": "C7H6O4",
+    "molecular_weight": "154.12"
+  },
+  {
+    "cid": 1049,
+    "name": "Pyridine",
+    "smiles": "c1ccncc1",
+    "formula": "C5H5N",
+    "molecular_weight": "79.10"
+  },
+  {
+    "cid": 1023,
+    "name": "Pyrophosphoric acid",
+    "smiles": "O=P(O)(O)OP(=O)(O)O",
+    "formula": "H4O7P2",
+    "molecular_weight": "177.98"
+  },
+  {
+    "cid": 499,
+    "name": "Pyrrolidone carboxylic acid",
+    "smiles": "O=C1CCC(C(=O)O)N1",
+    "formula": "C5H7NO3",
+    "molecular_weight": "129.11"
+  },
+  {
+    "cid": 338,
+    "name": "Salicylic Acid",
+    "smiles": "O=C(O)c1ccccc1O",
+    "formula": "C7H6O3",
+    "molecular_weight": "138.12"
+  },
+  {
+    "cid": 198,
+    "name": "Schembl22402612",
+    "smiles": "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)OP(=O)(O)OC2OC(CO)C(O)C(O)C2O)C(O)C1O",
+    "formula": "C16H25N5O15P2",
+    "molecular_weight": "589.3"
+  },
+  {
+    "cid": 5216,
+    "name": "Simazine",
+    "smiles": "CCNc1nc(Cl)nc(NCC)n1",
+    "formula": "C7H12ClN5",
+    "molecular_weight": null
+  },
+  {
+    "cid": 1110,
+    "name": "Succinic Acid",
+    "smiles": "O=C(O)CCC(=O)O",
+    "formula": "C4H6O4",
+    "molecular_weight": "118.09"
+  },
+  {
+    "cid": 1118,
+    "name": "Sulfuric Acid",
+    "smiles": "O=S(=O)(O)O",
+    "formula": "H2O4S",
+    "molecular_weight": "98.08"
+  },
+  {
+    "cid": 45,
+    "name": "Tartronic acid",
+    "smiles": "O=C(O)C(O)C(=O)O",
+    "formula": "C3H4O5",
+    "molecular_weight": "120.06"
+  },
+  {
+    "cid": 86102,
+    "name": "Tebuconazole",
+    "smiles": "CC(C)(C)C(O)(CCc1ccc(Cl)cc1)Cn1cncn1",
+    "formula": "C16H22ClN3O",
+    "molecular_weight": null
+  },
+  {
+    "cid": 1130,
+    "name": "Thiamine",
+    "smiles": "Cc1ncc(C[n+]2csc(CCO)c2C)c(N)n1",
+    "formula": "C12H17N4OS+",
+    "molecular_weight": "265.36"
+  },
+  {
+    "cid": 1133,
+    "name": "Thioglycolic Acid",
+    "smiles": "O=C(O)CS",
+    "formula": "C2H4O2S",
+    "molecular_weight": "92.12"
+  },
+  {
+    "cid": 1084,
+    "name": "Thiosulfate ion",
+    "smiles": "O=S([O-])([O-])=S",
+    "formula": "O3S2-2",
+    "molecular_weight": "112.13"
+  },
+  {
+    "cid": 1140,
+    "name": "Toluene",
+    "smiles": "Cc1ccccc1",
+    "formula": "C7H8",
+    "molecular_weight": "92.14"
+  },
+  {
+    "cid": 1176,
+    "name": "Urea",
+    "smiles": "NC(N)=O",
+    "formula": "CH4N2O",
+    "molecular_weight": "60.056"
+  },
+  {
+    "cid": 962,
+    "name": "Water",
+    "smiles": "O",
+    "formula": "H2O",
+    "molecular_weight": "18.015"
+  }
+]
