@@ -3,6 +3,9 @@
   "env": {
     "VERCEL_SUPPORT_LARGE_FUNCTIONS": "1"
   },
+  "rewrites": [
+    { "source": "/favicon.ico", "destination": "/static/favicon.svg" }
+  ],
   "headers": [
     {
       "source": "/static/(.*)",

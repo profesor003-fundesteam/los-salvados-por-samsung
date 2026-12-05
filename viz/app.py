@@ -27,12 +27,14 @@ app = FastAPI(
     version="0.2.0",
 )
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-app.mount(
-    "/library",
-    StaticFiles(directory=str(PROJECT_ROOT / "public" / "library")),
-    name="library",
-)
+def _mount_static(url: str, directory, name: str) -> None:
+    """En Vercel `public/` lo sirve la CDN y no está dentro de la función."""
+    if directory.is_dir():
+        app.mount(url, StaticFiles(directory=str(directory)), name=name)
+
+
+_mount_static("/static", STATIC_DIR, "static")
+_mount_static("/library", PROJECT_ROOT / "public" / "library", "library")
 app.include_router(views_router)
 app.include_router(api_router)
 
