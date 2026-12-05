@@ -946,6 +946,19 @@
     renderAll();
     icons();
 
+    // Si KaTeX llega tarde (CDN), re-pintar el historial para fórmulas ya guardadas.
+    if (typeof katex === "undefined") {
+      let tries = 0;
+      const wait = setInterval(() => {
+        if (typeof katex !== "undefined") {
+          clearInterval(wait);
+          renderAll();
+        } else if (++tries > 50) {
+          clearInterval(wait);
+        }
+      }, 100);
+    }
+
     // ¿Hay un LLM conectado? Solo informa la insignia "Demo"; no bloquea nada.
     if (CFG.mode === "demo") {
       state.demo = true;
