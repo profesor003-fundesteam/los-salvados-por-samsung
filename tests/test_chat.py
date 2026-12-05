@@ -12,6 +12,9 @@ from fastapi.testclient import TestClient
 
 from viz.routes.chat import sse
 from viz.services.chat_llm import (
+    MODEL_ERROR,
+    PAYMENT_ERROR,
+    QUOTA_ERROR,
     SAFE_ERROR,
     build_system_prompt,
     iter_reply_chunks,
@@ -33,14 +36,37 @@ def test_sanitize_hides_api_key_material():
     assert "AIza" not in sanitize_error_text(
         "boom Authorization: Bearer AIzaSyFakeKey123456789012345678"
     )
-    assert sanitize_error_text("GEMINI_API_KEY=AIzaSyFakeKey123456789012345678") == SAFE_ERROR
+    assert "AIzaSyFakeKey" not in sanitize_error_text(
+        "GEMINI_API_KEY=AIzaSyFakeKey123456789012345678"
+    )
     with patch.dict(os.environ, {"GEMINI_API_KEY": "super-secret-key-xyz"}, clear=False):
-        assert sanitize_error_text("failed super-secret-key-xyz upstream") == SAFE_ERROR
+        assert "super-secret-key-xyz" not in sanitize_error_text(
+            "failed super-secret-key-xyz upstream"
+        )
 
 
-def test_sanitize_rate_limit():
-    msg = sanitize_error_text("429 RESOURCE_EXHAUSTED rate limit")
-    assert "Demasiadas" in msg
+def test_sanitize_rate_limit_and_quota():
+    assert "Demasiadas" in sanitize_error_text("429 rate limit exceeded")
+    quota = sanitize_error_text(
+        "Error code: 429 - {'error': {'message': 'You exceeded your current quota.', "
+        "'code': 'resource_exhausted'}}"
+    )
+    assert quota == QUOTA_ERROR
+
+
+def test_sanitize_long_provider_message_keeps_useful_text():
+    raw = (
+        "Error code: 400 - {'error': {'message': "
+        "'tool_choice none is invalid for this request', 'code': 'invalid_argument'}}"
+    )
+    msg = sanitize_error_text(raw)
+    assert msg != SAFE_ERROR
+    assert "tool_choice" in msg or "invalid" in msg.lower()
+
+
+def test_sanitize_payment_and_not_found():
+    assert sanitize_error_text("Error code: 402 - Payment Required") == PAYMENT_ERROR
+    assert sanitize_error_text("Error code: 404 - {'error': {'message': 'Model x not found'}}") == MODEL_ERROR
 
 
 def test_build_system_prompt_home_and_analysis():

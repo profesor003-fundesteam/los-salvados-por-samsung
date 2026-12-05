@@ -11,6 +11,7 @@ tools compactos, y encadenamiento de tools con ``previous_interaction_id``
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from collections.abc import AsyncIterator, Iterator
@@ -33,11 +34,31 @@ from viz.services.chat_tools import (
     tool_result_payload,
 )
 
+logger = logging.getLogger("viz.chat")
+
 # search → lookup → predict → show_molecules → texto = hasta 5 llamadas.
 MAX_TOOL_ROUNDS = 4
-MAX_HISTORY_MESSAGES = 6  # pares user/assistant enviados al modelo
+MAX_HISTORY_MESSAGES = 6
 SAFE_ERROR = "No se pudo completar la respuesta del asistente."
 RATE_LIMIT_ERROR = "Demasiadas consultas al modelo. Esperá un momento e intentá de nuevo."
+QUOTA_ERROR = (
+    "Se agotó la cuota gratuita de Gemini (HTTP 429). "
+    "Esperá o revisá el uso en Google AI Studio."
+)
+PAYMENT_ERROR = (
+    "Gemini exige plan de pago para este modelo o cuota (HTTP 402). "
+    "Activá billing en Google AI Studio o usá un modelo free."
+)
+BAD_REQUEST_ERROR = (
+    "Gemini rechazó el pedido (HTTP 400). Suele ser un parámetro inválido "
+    "del chat; revisá los logs chat_error."
+)
+MODEL_ERROR = "El modelo de Gemini no existe o no está habilitado (HTTP 404)."
+AUTH_ERROR = "La API key de Gemini fue rechazada. Revisá GEMINI_API_KEY en el entorno."
+ABORTED_ERROR = (
+    "La solicitud se cortó antes de terminar (HTTP 499 / timeout / cancelación). "
+    "Probá de nuevo con una pregunta más corta."
+)
 
 _SECRET_PATTERNS = (
     re.compile(r"(?i)gemini[_-]?api[_-]?key\s*[:=]\s*\S+"),
@@ -47,6 +68,8 @@ _SECRET_PATTERNS = (
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]+"),
     re.compile(r"AQ\.[A-Za-z0-9_\-]{20,}"),
 )
+_CODE_RE = re.compile(r"(?i)error code:\s*(\d{3})")
+_MSG_RE = re.compile(r"'message':\s*'((?:\\'|[^'])*)'")
 
 
 @dataclass
@@ -58,23 +81,112 @@ class LlmOutcome:
     usage: dict[str, int] = field(default_factory=dict)
 
 
+def _redact_secrets(text: str) -> str:
+    out = text
+    for pattern in _SECRET_PATTERNS:
+        out = pattern.sub("[REDACTED]", out)
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key:
+        out = out.replace(key, "[REDACTED]")
+    return out
+
+
+def _status_code(exc: BaseException | str) -> int | None:
+    if isinstance(exc, BaseException):
+        for attr in ("status_code", "code", "status"):
+            val = getattr(exc, attr, None)
+            if isinstance(val, int) and 100 <= val <= 599:
+                return val
+            if isinstance(val, str) and val.isdigit():
+                return int(val)
+    text = str(exc) if not isinstance(exc, str) else exc
+    match = _CODE_RE.search(text)
+    if match:
+        return int(match.group(1))
+    lowered = text.lower()
+    if "resource_exhausted" in lowered or "resource exhausted" in lowered:
+        return 429
+    if "payment" in lowered or "billing" in lowered:
+        return 402
+    if "not_found" in lowered or "not found" in lowered:
+        return 404
+    if "permission" in lowered or "unauthenticated" in lowered or "invalid api key" in lowered:
+        return 401
+    if "canceled" in lowered or "cancelled" in lowered or "aborted" in lowered:
+        return 499
+    return None
+
+
+def _extract_provider_message(text: str) -> str:
+    match = _MSG_RE.search(text)
+    if match:
+        return match.group(1).replace("\\'", "'").strip()
+    # Quitar prefijo "Error code: NNN - "
+    cleaned = _CODE_RE.sub("", text).strip(" -:")
+    return cleaned.strip()
+
+
 def sanitize_error_text(exc: BaseException | str) -> str:
-    """Mensaje seguro para el cliente: sin clave ni headers."""
+    """Mensaje corto y seguro para el cliente (sin clave ni headers)."""
     text = str(exc) if not isinstance(exc, str) else exc
     if not text:
         return SAFE_ERROR
+
+    code = _status_code(exc)
     lowered = text.lower()
-    if "429" in text or "resource exhausted" in lowered or ("rate" in lowered and "limit" in lowered):
+
+    if code == 402 or "payment required" in lowered or "billing" in lowered:
+        return PAYMENT_ERROR
+    if (
+        code == 429
+        or "quota" in lowered
+        or "resource_exhausted" in lowered
+        or "resource exhausted" in lowered
+        or "rate limit" in lowered
+        or "rate_limit" in lowered
+    ):
+        if "quota" in lowered or "resource_exhausted" in lowered or "resource exhausted" in lowered:
+            return QUOTA_ERROR
         return RATE_LIMIT_ERROR
-    for pattern in _SECRET_PATTERNS:
-        if pattern.search(text):
-            return SAFE_ERROR
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if key and key in text:
+    if code in (401, 403):
+        return AUTH_ERROR
+    if code == 404:
+        return MODEL_ERROR
+    if code == 400 or "invalid_argument" in lowered or "bad request" in lowered:
+        provider = _extract_provider_message(text)
+        safe = _redact_secrets(provider or text).strip().replace("\n", " ")
+        if safe and safe != "[REDACTED]" and len(safe) < 220:
+            return f"Pedido inválido a Gemini: {safe}"
+        return BAD_REQUEST_ERROR
+    if code == 499:
+        return ABORTED_ERROR
+
+    provider = _extract_provider_message(text)
+    safe = _redact_secrets(provider or text).strip()
+    if not safe or safe == "[REDACTED]":
         return SAFE_ERROR
-    if len(text) > 240:
-        return SAFE_ERROR
-    return text
+    # Una línea corta, sin JSON enorme.
+    safe = safe.replace("\n", " ")
+    if len(safe) > 220:
+        safe = safe[:217] + "…"
+    return safe
+
+
+def log_chat_exception(where: str, exc: BaseException) -> str:
+    """Loguea el error en el servidor (redactado) y devuelve mensaje para el cliente."""
+    client_msg = sanitize_error_text(exc)
+    code = _status_code(exc)
+    redacted = _redact_secrets(str(exc))[:800]
+    logger.error(
+        "chat_error where=%s type=%s status=%s client_msg=%s detail=%s",
+        where,
+        type(exc).__name__,
+        code,
+        client_msg,
+        redacted,
+        exc_info=True,
+    )
+    return client_msg
 
 
 def build_system_prompt(context: Any) -> str:
@@ -104,11 +216,8 @@ def build_system_prompt(context: Any) -> str:
         if risk:
             bits.append(f"riesgo={risk}")
         if isinstance(preds, dict) and preds:
-            # Solo top-3 en pantalla para no inflar el prompt.
             top = sorted(preds.items(), key=lambda kv: float(kv[1]), reverse=True)[:3]
-            bits.append(
-                "top=" + ",".join(f"{t}:{float(p):.0%}" for t, p in top if t in TASK_NAMES or True)
-            )
+            bits.append("top=" + ",".join(f"{t}:{float(p):.0%}" for t, p in top))
         lines.append(" ".join(bits))
     else:
         lines.append("Página: inicio (sin molécula abierta).")
@@ -227,7 +336,6 @@ def _fc_args(step: Any) -> dict[str, Any]:
 
 
 def _history_from_messages(messages: list[Any]) -> list[dict[str, Any]]:
-    """Historial corto (solo texto). Sin thoughts — eso lo guarda el servidor en el turno."""
     trimmed = list(messages)[-MAX_HISTORY_MESSAGES:]
     history: list[dict[str, Any]] = []
     for msg in trimmed:
@@ -236,7 +344,6 @@ def _history_from_messages(messages: list[Any]) -> list[dict[str, Any]]:
         content = str(content).strip()
         if not content:
             continue
-        # Recortar mensajes muy largos del historial.
         if len(content) > 1500:
             content = content[:1500] + "…"
         if role == "user":
@@ -258,7 +365,6 @@ def _generation_config(*, force_text: bool = False) -> dict[str, Any]:
         "max_output_tokens": chat_max_output_tokens(),
     }
     if force_text:
-        # Evita otra function_call cuando ya hay que cerrar con prosa.
         cfg["tool_choice"] = "none"
     return cfg
 
@@ -270,8 +376,8 @@ def _delete_interaction(client: Any, interaction_id: str | None) -> None:
         deleter = getattr(client.interactions, "delete", None)
         if callable(deleter):
             deleter(interaction_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("chat_cleanup_failed id=%s err=%s", interaction_id, type(exc).__name__)
 
 
 def run_chat_turn(
@@ -280,12 +386,7 @@ def run_chat_turn(
     *,
     client: Any | None = None,
 ) -> LlmOutcome:
-    """Loop de herramientas (máx. 3) + respuesta final.
-
-    Dentro del turno usa ``store=True`` + ``previous_interaction_id`` para no
-    reenviar thoughts firmados (el gran costo de entrada). Entre mensajes del
-    usuario solo viaja el historial de texto acotado.
-    """
+    """Loop de herramientas (máx. 4) + respuesta final."""
     system = build_system_prompt(context)
     session = ToolSession()
     user_texts = [
@@ -297,7 +398,7 @@ def run_chat_turn(
         session,
         context_smiles=getattr(context, "smiles", None),
         context_name=getattr(context, "compound_name", None),
-        user_messages=user_texts[-2:],  # solo últimos mensajes del usuario
+        user_messages=user_texts[-2:],
     )
 
     history = _history_from_messages(messages)
@@ -317,7 +418,7 @@ def run_chat_turn(
         try:
             interaction = cli.interactions.create(**kwargs)
         except Exception as exc:
-            raise RuntimeError(sanitize_error_text(exc)) from exc
+            raise RuntimeError(log_chat_exception("interactions.create", exc)) from exc
         usage_acc = _merge_usage(usage_acc, _usage_dict(interaction))
         iid = getattr(interaction, "id", None)
         if iid:
@@ -330,7 +431,11 @@ def run_chat_turn(
         for call in calls:
             name = _fc_name(call)
             args = _fc_args(call)
-            result = dispatch_tool(name, args, session)
+            try:
+                result = dispatch_tool(name, args, session)
+            except Exception as exc:
+                logger.exception("chat_tool_failed name=%s", name)
+                result = {"error": f"Falló la herramienta {name}."}
             results.append({
                 "type": "function_result",
                 "name": name,
@@ -361,7 +466,6 @@ def run_chat_turn(
                 break
             pending_results = _exec_calls(calls)
         else:
-            # Última function_call pendiente (p. ej. show_molecules) + cierre en texto.
             if pending_results and prev_id:
                 interaction = _create(
                     model=model_id,
@@ -393,9 +497,19 @@ def run_chat_turn(
                 )
                 reply = _output_text(interaction)
     finally:
-        # No acumular conversaciones en el proyecto de AI Studio.
         for iid in created_ids:
             _delete_interaction(cli, iid)
+
+    if usage_acc:
+        logger.info(
+            "chat_usage model=%s in=%s out=%s thought=%s total=%s molecules=%s",
+            model_id,
+            usage_acc.get("total_input_tokens", 0),
+            usage_acc.get("total_output_tokens", 0),
+            usage_acc.get("total_thought_tokens", 0),
+            usage_acc.get("total_tokens", 0),
+            len(session.molecules),
+        )
 
     if not reply:
         reply = (
@@ -403,9 +517,8 @@ def run_chat_turn(
             "o pedime otra molécula o diana."
             if session.molecules
             else (
-                "El modelo no devolvió texto (suele pasar si se agota el cupo de "
-                "tokens en el thinking). Probá de nuevo; si sigue fallando, subí "
-                "GEMINI_MAX_OUTPUT_TOKENS o bajá GEMINI_THINKING_LEVEL a low."
+                "El modelo no devolvió texto. Probá de nuevo; si se agotó la cuota "
+                "de Gemini, esperá unos minutos."
             )
         )
 
