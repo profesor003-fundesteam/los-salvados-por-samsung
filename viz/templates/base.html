@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/tokens.css">
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/chat.css">
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/toast.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
@@ -23,6 +24,10 @@
             <a class="brand" href="/"><span class="dot"></span>GNN-Tox</a>
             <nav class="nav-links" aria-label="Principal">
                 <a class="link{% if active_nav == 'viewer' %} active{% endif %}" href="/">Visor</a>
+                <button type="button" class="chat-nav-btn" id="chatNavBtn" aria-label="Asistente TECNOMOL">
+                    <i data-lucide="sparkles" aria-hidden="true"></i>
+                    <span class="chat-nav-label">Asistente</span>
+                </button>
                 <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">
                     <i data-lucide="moon" class="moon" aria-hidden="true"></i>
                     <i data-lucide="sun" class="sun" aria-hidden="true"></i>
@@ -54,6 +59,7 @@
       })();
     </script>
     <script src="/static/js/glass-combo.js"></script>
+    <script src="/static/js/chat.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
