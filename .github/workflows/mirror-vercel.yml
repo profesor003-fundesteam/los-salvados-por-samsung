@@ -13,16 +13,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # tecnomol solo tiene el commit placeholder de Vercel; el primer push
-      # reescribe main con estos mismos SHA. --force-with-lease se niega si
-      # alguien avanzó tecnomol después del fetch.
-      - name: Push the same commits to MateoDG2006/tecnomol
+      # El repo de origen puede traer commits de otros autores. El que se
+      # publica en tecnomol queda siempre como MateoDG2006; el SHA del tip cambia.
+      # --force-with-lease se niega si alguien avanzó tecnomol después del fetch.
+      - name: Push main to MateoDG2006/tecnomol
         env:
           TOKEN: ${{ secrets.VERCEL_MIRROR_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
             echo "Falta el secret VERCEL_MIRROR_TOKEN (PAT con contents:write en MateoDG2006/tecnomol)."
             exit 1
+          fi
+          author_name="MateoDG2006"
+          author_email="mateodelgiudice5@gmail.com"
+          if [ "$(git log -1 --format='%an <%ae>')" != "$author_name <$author_email>" ]; then
+            git -c user.name="$author_name" -c user.email="$author_email" \
+              commit --amend --reset-author --no-edit
           fi
           git remote add vercel "https://x-access-token:${TOKEN}@github.com/MateoDG2006/tecnomol.git"
           git fetch vercel main
