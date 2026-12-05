@@ -155,7 +155,17 @@ def local_suggestions(page: str, asked: list[str]) -> list[str]:
 def _get_client():
     if not gemini_api_key_configured():
         raise RuntimeError("Asistente no configurado")
-    from google import genai
+    try:
+        from google import genai
+    except ImportError:
+        try:
+            import google.genai as genai  # type: ignore[no-redef]
+        except ImportError as exc:
+            # Suele pasar si el deploy instaló requirements sin google-genai.
+            raise RuntimeError(
+                "Falta el paquete google-genai en el servidor. "
+                "Revisá requirements.txt / pyproject.toml en el despliegue."
+            ) from exc
 
     # El SDK lee GEMINI_API_KEY del entorno; no pasamos la clave a logs.
     return genai.Client()

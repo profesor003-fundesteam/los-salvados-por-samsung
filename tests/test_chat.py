@@ -22,6 +22,7 @@ from viz.services.chat_tools import (
     ToolSession,
     analyze_href,
     dispatch_tool,
+    extract_smiles_from_text,
     predict_toxicity,
     search_library,
     show_molecules,
@@ -72,6 +73,13 @@ def test_iter_reply_chunks():
 @pytest.fixture
 def session() -> ToolSession:
     return ToolSession()
+
+
+def test_extract_smiles_ignores_spanish_words():
+    assert extract_smiles_from_text("Puedes ayudarme con neurologia y atrazina") == []
+    hits = extract_smiles_from_text("Probá CCNc1nc(Cl)nc(NC(C)C)n1 por favor")
+    assert hits
+    assert any("Cl" in h or "nc" in h for h in hits)
 
 
 def test_search_library_allows_smiles(session: ToolSession):

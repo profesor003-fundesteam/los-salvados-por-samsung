@@ -161,13 +161,24 @@ def _library_compounds() -> list[dict[str, Any]]:
     return rows
 
 
-# Tokens que parecen SMILES en texto libre (heurística conservadora).
+# Tokens con pinta de SMILES (no palabras en español).
+# Exige dígito o puntuación estructural: "Puedes"/"neurologia" no matchean.
 _SMILES_TOKEN = re.compile(
     r"(?<![A-Za-z0-9])("
-    r"(?:C|N|O|P|S|F|Cl|Br|I|c|n|o|s)"
-    r"[A-Za-z0-9@+\-\[\]\(\)=#$:\\/\\.%]{4,}"
+    r"(?:Cl|Br|Si|Na|Ca|Fe|Zn|Cu|Se|As|B|C|N|O|P|S|F|I|H|c|n|o|s|p)"
+    r"[A-Za-z0-9@+\-\[\]\(\)=#$:\\/\.%]{3,}"
     r")(?![A-Za-z0-9])"
 )
+_SMILES_STRUCT = frozenset("()=[]#@+/\\%")
+
+
+def _silence_rdkit_logs() -> None:
+    try:
+        from rdkit import RDLogger
+
+        RDLogger.DisableLog("rdApp.*")
+    except Exception:
+        pass
 
 
 def extract_smiles_from_text(text: str) -> list[str]:
@@ -181,12 +192,16 @@ def extract_smiles_from_text(text: str) -> list[str]:
 
 
 def _looks_like_smiles(token: str) -> bool:
+    """Filtro previo a RDKit: evita parsear lenguaje natural (y su ruido en logs)."""
     if len(token) < 5:
         return False
-    if not any(ch in token for ch in "()=[]#@+/\\"):
-        # SMILES muy cortos sin puntuación son ambiguos; exigir al menos un dígito o minúscula aromática
-        if not (any(c.islower() for c in token) or any(c.isdigit() for c in token)):
-            return False
+    if token.isalpha():
+        return False
+    has_struct = any(ch in token for ch in _SMILES_STRUCT)
+    has_digit = any(c.isdigit() for c in token)
+    if not has_struct and not has_digit:
+        return False
+    _silence_rdkit_logs()
     try:
         from rdkit import Chem
 
@@ -196,6 +211,7 @@ def _looks_like_smiles(token: str) -> bool:
 
 
 def canonicalize_smiles(smiles: str) -> str | None:
+    _silence_rdkit_logs()
     try:
         from rdkit import Chem
 

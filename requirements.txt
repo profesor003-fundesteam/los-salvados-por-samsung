@@ -21,5 +21,12 @@ matplotlib>=3.7
 seaborn>=0.13
 captum>=0.7
 
+# ── Visor / asistente ────────────────────────────────────────────────────────
+fastapi>=0.110
+uvicorn[standard]>=0.29
+jinja2>=3.1
+python-multipart>=0.0.9
+google-genai>=1.0
+
 # ── Tests ────────────────────────────────────────────────────────────────────
 pytest>=7.4
