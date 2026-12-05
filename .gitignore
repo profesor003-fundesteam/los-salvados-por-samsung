@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+wandb/
+.venv/
+venv/
+
+# ── Datos y artefactos ─────────────────────────────────────────────────────
+
+# Datos externos pesados (no el modelo entrenado)
+data/external/
+!data/external/**/.gitkeep
+
+# Bundle legacy de despliegue
+/dashboard/
+
+# Bases SQLite locales
+*.db
+data/external/**/*.tar.gz

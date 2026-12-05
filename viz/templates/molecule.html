@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if compound_name %}{{ compound_name }} — {% elif compound %}{{ compound.name }} — {% endif %}GNN-Tox Viewer
+{% endblock %}
+
+{% block content %}
+<div id="molecule-app"
+     data-from-corpus="{{ 'true' if from_corpus else 'false' }}"
+     data-live-analysis="{{ 'true' if live_analysis else 'false' }}"
+     data-compound-id="{{ compound_id or '' }}"
+     data-smiles="{{ (compound.smiles if compound else smiles_input) or '' }}"
+     data-compound-name="{{ compound_name or '' }}"
+     data-family="{{ compound_family or '' }}"
+     data-tasks='{{ task_names | tojson }}'
+     data-task-descriptions='{{ task_descriptions | tojson }}'>
+
+    <nav class="breadcrumb" aria-label="Miga de pan">
+        <a href="/">Visor</a>
+        <span aria-hidden="true">/</span>
+        <span id="breadcrumb-name">{{ compound_name or (compound.name if compound else 'Análisis') }}</span>
+    </nav>
+
+    <header class="molecule-identity">
+        <div>
+            <h1 id="compound-name">{{ compound_name or (compound.name if compound else 'Análisis de molécula') }}</h1>
+            {% if compound_family %}
+            <span class="family-tag">{{ compound_family }}</span>
+            {% elif compound and compound.family %}
+            <span class="family-tag">{{ compound.family }}</span>
+            {% endif %}
+        </div>
+        <div id="risk-badge" class="risk-badge" hidden></div>
+    </header>
+
+    <div class="mol-meta-strip" id="props-section" hidden>
+        <div class="mol-meta-top">
+            <div class="mol-meta-smiles">
+                <span class="mol-meta-label">SMILES</span>
+                <p class="smiles-full smiles-inline" id="smiles-display" title="{{ (compound.smiles if compound else smiles_input) or '' }}">{{ (compound.smiles if compound else smiles_input) or '' }}</p>
+            </div>
+            <div class="help-tip help-tip-section">
+                <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="meta" aria-expanded="false" aria-controls="help-meta" aria-label="Ayuda: identidad molecular">
+                    <i data-lucide="circle-help" aria-hidden="true"></i>
+                </button>
+                <div class="help-tip-card help-tip-card-end" id="help-meta" hidden role="dialog" aria-labelledby="help-meta-title">
+                    <div class="help-tip-anim" aria-hidden="true">
+                        <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                            <circle class="ha-atom ha-a1" cx="18" cy="20" r="5"/>
+                            <circle class="ha-atom ha-a2" cx="32" cy="12" r="4"/>
+                            <circle class="ha-atom ha-a3" cx="46" cy="22" r="5"/>
+                            <line class="ha-bond" x1="22" y1="18" x2="29" y2="13"/>
+                            <line class="ha-bond" x1="35" y1="14" x2="42" y2="20"/>
+                        </svg>
+                    </div>
+                    <h2 id="help-meta-title">Identidad y propiedades</h2>
+                    <p>El SMILES es la fórmula lineal de la molécula. Las propiedades (peso, LogP, TPSA…) se calculan con RDKit y sirven para contextualizar el perfil de toxicidad.</p>
+                    <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                </div>
+            </div>
+        </div>
+        <dl class="props-grid props-grid-compact" id="props-grid"></dl>
+    </div>
+
+    <div id="loading" class="loading-overlay" hidden>
+        <div class="spinner"></div>
+        <p id="loading-msg">Cargando análisis…</p>
+    </div>
+
+    {% if compound and compound.demo %}
+    <div id="demo-banner" class="demo-banner" role="note">
+        <strong>Ejemplo de prueba.</strong>
+        Las predicciones Tox21 y las explicaciones XAI mostradas aquí son datos simulados
+        para demostrar la interfaz. No provienen del modelo GNN entrenado ni constituyen
+        predicciones verdaderas de toxicidad.
+    </div>
+    {% endif %}
+
+    <div class="molecule-layout">
+        <div class="viz-panel card">
+            <div class="viz-toolbar">
+                <div class="zone-title-row">
+                    <h2 class="zone-title-inline">Vista molecular</h2>
+                    <div class="help-tip help-tip-section">
+                        <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="viz" aria-expanded="false" aria-controls="help-viz" aria-label="Ayuda: vista molecular">
+                            <i data-lucide="circle-help" aria-hidden="true"></i>
+                        </button>
+                        <div class="help-tip-card" id="help-viz" hidden role="dialog" aria-labelledby="help-viz-title">
+                            <div class="help-tip-anim" aria-hidden="true">
+                                <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                                    <rect class="ha-cube" x="18" y="8" width="28" height="24" rx="3"/>
+                                    <path class="ha-orbit" d="M20 20 Q32 4 44 20 Q32 36 20 20"/>
+                                </svg>
+                            </div>
+                            <h2 id="help-viz-title">Vista 3D / 2D</h2>
+                            <p>Rotá la molécula en 3D. Los colores muestran la importancia XAI de cada átomo (amarillo = baja, rojo = alta) para la diana seleccionada arriba.</p>
+                            <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="toolbar-group" role="group" aria-label="Vista">
+                    <button type="button" class="btn btn-sm" id="btn-reset-view" title="Resetear vista">
+                        <i data-lucide="rotate-ccw" class="btn-ico" aria-hidden="true"></i>
+                        <span>Vista</span>
+                    </button>
+                    <button type="button" class="btn btn-sm" id="btn-toggle-style" title="Alternar estilo">
+                        <i data-lucide="palette" class="btn-ico" aria-hidden="true"></i>
+                        <span class="style-label">Estilo</span>
+                    </button>
+                </div>
+                <div class="toolbar-divider" aria-hidden="true"></div>
+                <div class="export-menu-wrap">
+                    <button type="button" class="btn btn-sm" id="btn-export-menu" aria-expanded="false" aria-haspopup="true" aria-controls="export-menu" title="Exportar">
+                        <i data-lucide="download" class="btn-ico" aria-hidden="true"></i>
+                        <span>Exportar</span>
+                        <i data-lucide="chevron-down" class="btn-ico" aria-hidden="true"></i>
+                    </button>
+                    <div class="export-menu" id="export-menu" hidden role="menu">
+                        <button type="button" class="btn btn-sm" id="btn-download-stl" role="menuitem" title="Modelo 3D ball-and-stick">
+                            <i data-lucide="box" class="btn-ico" aria-hidden="true"></i>
+                            <span>STL 3D</span>
+                        </button>
+                        <button type="button" class="btn btn-sm" id="btn-download-stl-flat" role="menuitem" title="Ball-and-stick plano con placa (~35 mm)">
+                            <i data-lucide="key-round" class="btn-ico" aria-hidden="true"></i>
+                            <span>STL llavero</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="viewer-3d-wrap">
+                <div id="viewer-3d" class="viewer-3d"></div>
+                <div id="viewer-3d-status" class="viewer-3d-status" hidden></div>
+            </div>
+            <div id="viewer-2d" class="viewer-2d"></div>
+            <div class="color-legend">
+                <span>Baja importancia</span>
+                <div class="legend-gradient"></div>
+                <span>Alta importancia</span>
+            </div>
+        </div>
+
+        <div class="data-panel">
+            <section class="card rail-card">
+                <div class="zone-title-row">
+                    <h2>Predicciones Tox21</h2>
+                    <div class="help-tip help-tip-section">
+                        <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="pred" aria-expanded="false" aria-controls="help-pred" aria-label="Ayuda: predicciones">
+                            <i data-lucide="circle-help" aria-hidden="true"></i>
+                        </button>
+                        <div class="help-tip-card help-tip-card-end" id="help-pred" hidden role="dialog" aria-labelledby="help-pred-title">
+                            <div class="help-tip-anim" aria-hidden="true">
+                                <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                                    <rect class="ha-bar ha-b1" x="8" y="22" width="10" height="12" rx="2"/>
+                                    <rect class="ha-bar ha-b2" x="24" y="14" width="10" height="20" rx="2"/>
+                                    <rect class="ha-bar ha-b3" x="40" y="8" width="10" height="26" rx="2"/>
+                                </svg>
+                            </div>
+                            <h2 id="help-pred-title">Dianas Tox21</h2>
+                            <p>Cada barra es la probabilidad de actividad en una vía biológica. Hacé clic en una diana para enfocar las explicaciones XAI de abajo.</p>
+                            <p class="help-tip-note">La diana activa se marca en la lista; no hace falta un selector aparte.</p>
+                            <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="zone-sub">Elegí una diana para enfocar la explicación XAI.</p>
+                {% if compound and compound.demo %}
+                <p id="demo-predictions-note" class="demo-inline-note">
+                    Valores de demostración — no son predicciones reales del modelo.
+                </p>
+                {% else %}
+                <p id="demo-predictions-note" class="demo-inline-note" hidden></p>
+                {% endif %}
+                <div id="predictions-chart" class="predictions-chart"></div>
+            </section>
+
+            <section class="card rail-card xai-panel">
+                <div class="xai-panel-grid">
+                    <div class="xai-controls">
+                        <div class="zone-title-row">
+                            <h2>Explicar</h2>
+                            <div class="help-tip help-tip-section">
+                                <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="xai" aria-expanded="false" aria-controls="help-xai" aria-label="Ayuda: explicar">
+                                    <i data-lucide="circle-help" aria-hidden="true"></i>
+                                </button>
+                                <div class="help-tip-card" id="help-xai" hidden role="dialog" aria-labelledby="help-xai-title">
+                                    <div class="help-tip-anim" aria-hidden="true">
+                                        <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                                            <circle class="ha-glow" cx="32" cy="20" r="14"/>
+                                            <circle class="ha-core" cx="32" cy="20" r="5"/>
+                                        </svg>
+                                    </div>
+                                    <h2 id="help-xai-title">Métodos XAI</h2>
+                                    <p><strong>Grad-CAM</strong> es rápido (~1 s). <strong>GNNExplainer</strong> es más preciso (~30 s). Comparar muestra ambos y la coherencia entre rankings.</p>
+                                    <p class="help-tip-note">La diana se elige en Predicciones Tox21 (arriba).</p>
+                                    <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="zone-sub">Identificá qué átomos impulsan la predicción.</p>
+                        <div class="control-row method-toggle">
+                            <span>Método</span>
+                            <div class="btn-group" role="group" aria-label="Método XAI">
+                                <button type="button" class="btn btn-sm active" data-method="gradcam">Grad-CAM</button>
+                                <button type="button" class="btn btn-sm" data-method="gnnexplainer">GNNExplainer</button>
+                                <button type="button" class="btn btn-sm" data-method="compare">Comparar</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="btn-run-xai">
+                            <i data-lucide="sparkles" class="btn-ico" aria-hidden="true"></i>
+                            <span>Generar explicación</span>
+                        </button>
+                        <p class="hint" id="xai-hint">
+                            Grad-CAM: rápido (~1 s). GNNExplainer: preciso (~30 s).
+                        </p>
+                        <div class="control-row xai-threshold" id="xai-threshold-row" hidden>
+                            <label for="xai-threshold">Umbral de importancia <span class="thr-val" id="thr-val">0%</span></label>
+                            <input type="range" id="xai-threshold" class="range" min="0" max="100" value="0" step="1" aria-describedby="thr-count">
+                            <span class="hint thr-count" id="thr-count">Mostrando todos los átomos</span>
+                        </div>
+                    </div>
+
+                    <div class="atoms-pane" id="atoms-section" hidden>
+                        <div class="zone-title-row">
+                            <h2>Importancia por átomo</h2>
+                            <div class="help-tip help-tip-section">
+                                <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="atoms" aria-expanded="false" aria-controls="help-atoms" aria-label="Ayuda: importancia por átomo">
+                                    <i data-lucide="circle-help" aria-hidden="true"></i>
+                                </button>
+                                <div class="help-tip-card help-tip-card-end" id="help-atoms" hidden role="dialog" aria-labelledby="help-atoms-title">
+                                    <div class="help-tip-anim" aria-hidden="true">
+                                        <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                                            <rect class="ha-rank ha-r1" x="10" y="10" width="44" height="6" rx="2"/>
+                                            <rect class="ha-rank ha-r2" x="10" y="20" width="32" height="6" rx="2"/>
+                                            <rect class="ha-rank ha-r3" x="10" y="30" width="20" height="6" rx="2"/>
+                                        </svg>
+                                    </div>
+                                    <h2 id="help-atoms-title">Ranking de átomos</h2>
+                                    <p>Lista los átomos ordenados por contribución a la predicción. Pasá el cursor sobre una fila para resaltar ese átomo en el visor 3D.</p>
+                                    <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="atoms-table-wrap">
+                            <table class="atoms-table" id="atoms-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Átomo</th>
+                                        <th id="col-gradcam">Grad-CAM</th>
+                                        <th id="col-gnnexp" hidden>GNNExpl.</th>
+                                        <th>Barra</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card rail-card fidelity-card" id="fidelity-section" hidden>
+                <div class="zone-title-row">
+                    <h2>Fidelidad</h2>
+                    <div class="help-tip help-tip-section">
+                        <button type="button" class="help-tip-btn help-tip-btn-sm" data-help="fid" aria-expanded="false" aria-controls="help-fid" aria-label="Ayuda: fidelidad">
+                            <i data-lucide="circle-help" aria-hidden="true"></i>
+                        </button>
+                        <div class="help-tip-card help-tip-card-end" id="help-fid" hidden role="dialog" aria-labelledby="help-fid-title">
+                            <div class="help-tip-anim" aria-hidden="true">
+                                <svg class="help-anim-svg" viewBox="0 0 64 40" width="64" height="40">
+                                    <circle class="ha-ring" cx="32" cy="20" r="12" fill="none" stroke-width="2"/>
+                                    <circle class="ha-dot" cx="32" cy="20" r="4"/>
+                                </svg>
+                            </div>
+                            <h2 id="help-fid-title">Fidelidad del subgrafo</h2>
+                            <p>Comprueba si el modelo mantiene su predicción usando solo los k átomos más importantes. Es una evidencia visual, no una métrica formal de publicación.</p>
+                            <button type="button" class="btn btn-sm help-tip-close">Entendido</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="zone-sub">¿El modelo sostiene su predicción con solo los átomos clave?</p>
+                <div class="control-row">
+                    <label for="fid-k">Átomos clave (k) <span id="fid-k-val">5</span></label>
+                    <input type="range" id="fid-k" class="range" min="1" max="10" value="5" step="1">
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-run-fidelity">
+                    <i data-lucide="target" class="btn-ico" aria-hidden="true"></i>
+                    <span>Comprobar fidelidad</span>
+                </button>
+                <div class="fidelity-result" id="fidelity-result" hidden>
+                    <div class="fbar-row">
+                        <span class="fbar-lbl">Completo</span>
+                        <div class="fbar-track"><div class="fbar-fill full" id="fbar-full"></div></div>
+                        <span class="fbar-val" id="fval-full">—</span>
+                    </div>
+                    <div class="fbar-row">
+                        <span class="fbar-lbl">Solo top-k</span>
+                        <div class="fbar-track"><div class="fbar-fill topk" id="fbar-topk"></div></div>
+                        <span class="fbar-val" id="fval-topk">—</span>
+                    </div>
+                    <div class="fbar-row">
+                        <span class="fbar-lbl">Sin top-k</span>
+                        <div class="fbar-track"><div class="fbar-fill rest" id="fbar-rest"></div></div>
+                        <span class="fbar-val" id="fval-rest">—</span>
+                    </div>
+                    <p class="hint fidelity-sentence" id="fidelity-sentence"></p>
+                </div>
+                <p class="hint">Enmascarar átomos a cero es una aproximación (no elimina el átomo del grafo): evidencia visual de fidelidad, no una métrica formal.</p>
+            </section>
+        </div>
+    </div>
+</div>
+
+{% if compound %}
+<script id="corpus-data" type="application/json">{{ compound | tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/3Dmol-cdn.js"></script>
+<script src="/static/js/viewer3d.js"></script>
+<script src="/static/js/molecule.js"></script>
+<script>
+  if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Visor GNN — Predicción de toxicidad{% endblock %}
+
+{% block content %}
+<header class="page-head page-head-inline">
+    <div class="page-title-row">
+        <h1>Toxicidad molecular</h1>
+        <div class="help-tip">
+            <button type="button" class="help-tip-btn" id="helpTipBtn" aria-expanded="false" aria-controls="helpTipCard" aria-label="Qué es este visor">
+                <i data-lucide="circle-help" aria-hidden="true"></i>
+            </button>
+            <div class="help-tip-card" id="helpTipCard" hidden role="dialog" aria-labelledby="helpTipTitle">
+                <h2 id="helpTipTitle">¿Qué es este visor?</h2>
+                <p>Predicciones GNN-GIN y explicaciones XAI para moléculas agroquímicas.</p>
+                <p>Buscá un compuesto por nombre en PubChem, pegá un SMILES o dibujá la estructura.</p>
+                <p class="help-tip-note">El modelo estima el perfil de toxicidad Tox21 (12 dianas) y resalta átomos relevantes.</p>
+                <button type="button" class="btn btn-sm" id="helpTipClose">Entendido</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<section class="card analyze-zone" aria-labelledby="analyze-title">
+    <h2 class="zone-title" id="analyze-title">Analizar un compuesto</h2>
+
+    <div class="search-unified">
+        <div class="search-row" id="search-row">
+            <div id="tab-pubchem" class="search-tab-panel search-field-wrap" role="tabpanel">
+                <div class="pubchem-search-wrap">
+                    <input
+                        type="search"
+                        id="pubchem-input"
+                        placeholder="Ej: Chlorpyrifos, Atrazine, Glyphosate…"
+                        autocomplete="off"
+                        aria-label="Nombre del compuesto"
+                    />
+                    <div id="pubchem-results" class="pubchem-results" hidden></div>
+                </div>
+            </div>
+
+            <div id="tab-smiles" class="search-tab-panel search-field-wrap" hidden role="tabpanel">
+                <form id="search-form" action="/analyze" method="get" class="search-form-inline">
+                    <input
+                        type="text"
+                        name="smiles"
+                        id="smiles-input"
+                        placeholder="Ej: CCOP(=S)(OCC)Oc1nc(Cl)c(Cl)cc1Cl"
+                        autocomplete="off"
+                        aria-label="SMILES"
+                    />
+                </form>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="search-action-btn">
+                <span class="btn-ico-wrap" aria-hidden="true">
+                    <i data-lucide="search" class="btn-ico"></i>
+                </span>
+                <span class="btn-label">Buscar</span>
+            </button>
+        </div>
+
+        <div id="tab-draw" class="search-tab-panel draw-panel" hidden role="tabpanel">
+            <div id="jsme-container" class="jsme-container">
+                <div class="jsme-fallback" id="jsme-fallback" hidden></div>
+            </div>
+            <div class="draw-actions">
+                <button type="button" class="btn btn-primary" id="btn-analyze-draw" disabled>
+                    <i data-lucide="flask-conical" class="btn-ico" aria-hidden="true"></i>
+                    <span>Analizar dibujo</span>
+                </button>
+                <span class="hint" id="draw-note">Dibujá una estructura y analizala con el modelo GIN.</span>
+            </div>
+        </div>
+
+        <div class="search-tabs" role="tablist" aria-label="Modo de búsqueda">
+            <button type="button" class="search-tab active" data-tab="pubchem" role="tab" aria-selected="true">
+                Buscar por nombre
+            </button>
+            <button type="button" class="search-tab" data-tab="smiles" role="tab" aria-selected="false">
+                Analizar SMILES
+            </button>
+            <button type="button" class="search-tab" data-tab="draw" role="tab" aria-selected="false">
+                Dibujar
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pubchem-search.js"></script>
+<script src="/static/vendor/jsme/jsme.nocache.js" onerror="window.__jsmeMissing=true"></script>
+<script src="/static/js/draw.js"></script>
+<script>
+  (function () {
+    const helpBtn = document.getElementById("helpTipBtn");
+    const helpCard = document.getElementById("helpTipCard");
+    const helpClose = document.getElementById("helpTipClose");
+    function closeHelp() {
+      if (!helpCard) return;
+      helpCard.hidden = true;
+      helpBtn?.setAttribute("aria-expanded", "false");
+    }
+    function openHelp() {
+      if (!helpCard) return;
+      helpCard.hidden = false;
+      helpBtn?.setAttribute("aria-expanded", "true");
+    }
+    helpBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (helpCard?.hidden) openHelp();
+      else closeHelp();
+    });
+    helpClose?.addEventListener("click", closeHelp);
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".help-tip")) closeHelp();
+    });
+
+    if (window.lucide) lucide.createIcons();
+  })();
+</script>
+{% endblock %}
