@@ -1,0 +1,29 @@
+name: Mirror main to Vercel repo
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # tecnomol solo tiene el commit placeholder de Vercel; el primer push
+      # reescribe main con estos mismos SHA. --force-with-lease se niega si
+      # alguien avanzó tecnomol después del fetch.
+      - name: Push the same commits to MateoDG2006/tecnomol
+        env:
+          TOKEN: ${{ secrets.VERCEL_MIRROR_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "Falta el secret VERCEL_MIRROR_TOKEN (PAT con contents:write en MateoDG2006/tecnomol)."
+            exit 1
+          fi
+          git remote add vercel "https://x-access-token:${TOKEN}@github.com/MateoDG2006/tecnomol.git"
+          git fetch vercel main
+          git push --force-with-lease=refs/heads/main:refs/remotes/vercel/main vercel HEAD:main
