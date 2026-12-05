@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from viz.config import PROJECT_ROOT, STATIC_DIR
 from viz.routes.api import router as api_router
+from viz.routes.chat import router as chat_router
 from viz.routes.views import router as views_router
 from viz.services.dashboard import xai_figures_dir
 
@@ -37,6 +38,7 @@ _mount_static("/static", STATIC_DIR, "static")
 _mount_static("/library", PROJECT_ROOT / "public" / "library", "library")
 app.include_router(views_router)
 app.include_router(api_router)
+app.include_router(chat_router)
 
 
 @app.get("/xai/{filename}")

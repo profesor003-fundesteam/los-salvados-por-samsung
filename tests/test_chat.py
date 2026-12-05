@@ -1,0 +1,287 @@
+"""Tests del asistente TECNOMOL (herramientas, SSE, clave oculta)."""
+
+from __future__ import annotations
+
+import json
+import os
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+from viz.routes.chat import sse
+from viz.services.chat_llm import (
+    SAFE_ERROR,
+    build_system_prompt,
+    iter_reply_chunks,
+    run_chat_turn,
+    sanitize_error_text,
+)
+from viz.services.chat_tools import (
+    ToolSession,
+    analyze_href,
+    dispatch_tool,
+    predict_toxicity,
+    search_library,
+    show_molecules,
+)
+
+
+def test_sanitize_hides_api_key_material():
+    assert "AIza" not in sanitize_error_text(
+        "boom Authorization: Bearer AIzaSyFakeKey123456789012345678"
+    )
+    assert sanitize_error_text("GEMINI_API_KEY=AIzaSyFakeKey123456789012345678") == SAFE_ERROR
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "super-secret-key-xyz"}, clear=False):
+        assert sanitize_error_text("failed super-secret-key-xyz upstream") == SAFE_ERROR
+
+
+def test_sanitize_rate_limit():
+    msg = sanitize_error_text("429 RESOURCE_EXHAUSTED rate limit")
+    assert "Demasiadas" in msg
+
+
+def test_build_system_prompt_home_and_analysis():
+    home = build_system_prompt(SimpleNamespace(page="home"))
+    assert "TECNOMOL" in home
+    assert "Tox21" in home
+
+    ctx = SimpleNamespace(
+        page="analysis",
+        compound_name="Atrazina",
+        smiles="CCNc1nc(Cl)nc(NC(C)C)n1",
+        risk="ALTO",
+        predictions={"NR-AR": 0.12, "SR-ARE": 0.81},
+    )
+    analysis = build_system_prompt(ctx)
+    assert "Atrazina" in analysis
+    assert "CCNc1nc(Cl)nc(NC(C)C)n1" in analysis
+    assert "SR-ARE" in analysis
+
+
+def test_sse_format():
+    assert sse({"delta": "hola"}) == 'data: {"delta": "hola"}\n\n'
+    assert sse("[DONE]") == "data: [DONE]\n\n"
+
+
+def test_iter_reply_chunks():
+    assert "".join(iter_reply_chunks("abcdefghij", size=3)) == "abcdefghij"
+
+
+@pytest.fixture
+def session() -> ToolSession:
+    return ToolSession()
+
+
+def test_search_library_allows_smiles(session: ToolSession):
+    result = search_library("atrazina", session=session)
+    assert "compounds" in result
+    assert result["count"] == len(result["compounds"])
+    for row in result["compounds"]:
+        assert row["smiles"] in session.allowed_smiles
+
+
+def test_predict_rejects_unknown_smiles(session: ToolSession):
+    out = predict_toxicity("CCO", session=session)
+    assert "error" in out
+    assert "permitido" in out["error"].lower()
+
+
+def test_predict_accepts_allowed_smiles(session: ToolSession):
+    canon = session.allow("CCO", name="Etanol")
+    assert canon
+
+    fake_preds = {
+        name: 0.1
+        for name in (
+            "NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase",
+            "NR-ER", "NR-ER-LBD", "NR-PPAR-gamma",
+            "SR-ARE", "SR-AtAD5", "SR-HSE", "SR-MMP", "SR-p53",
+        )
+    }
+    fake_preds["SR-ARE"] = 0.82
+
+    with patch("viz.services.inference.model_available", return_value=True), patch(
+        "viz.services.inference.predict", return_value=fake_preds
+    ):
+        out = predict_toxicity("CCO", session=session)
+
+    assert "error" not in out
+    assert out["risk"] == "ALTO"
+    assert out["smiles"] == canon
+    assert session.prediction_count == 1
+
+
+def test_prediction_cap(session: ToolSession):
+    session.allow("CCO")
+    fake = {
+        "NR-AR": 0.2, "NR-AR-LBD": 0.2, "NR-AhR": 0.2, "NR-Aromatase": 0.2,
+        "NR-ER": 0.2, "NR-ER-LBD": 0.2, "NR-PPAR-gamma": 0.2,
+        "SR-ARE": 0.2, "SR-AtAD5": 0.2, "SR-HSE": 0.2, "SR-MMP": 0.2, "SR-p53": 0.2,
+    }
+    with patch("viz.services.inference.model_available", return_value=True), patch(
+        "viz.services.inference.predict", return_value=fake
+    ):
+        for _ in range(3):
+            assert "error" not in predict_toxicity("CCO", session=session)
+        capped = predict_toxicity("CCO", session=session)
+    assert "error" in capped
+    assert "límite" in capped["error"].lower() or "Límite" in capped["error"]
+
+
+def test_show_molecules_builds_href_and_rejects_invented(session: ToolSession):
+    session.allow("CCO", name="Etanol", family="Otros")
+    out = show_molecules(
+        [
+            {"smiles": "CCO", "name": "Etanol", "reason": "Solvente de prueba"},
+            {"smiles": "C1CCCCC1", "name": "Fake", "reason": "Inventado"},
+        ],
+        session=session,
+    )
+    assert out["shown"] == 1
+    assert out["rejected"] == 1
+    card = out["molecules"][0]
+    assert card["href"].startswith("/analyze?")
+    assert "smiles=" in card["href"]
+    assert card["href"] == analyze_href(card["smiles"], name="Etanol", family="Otros")
+
+
+def test_dispatch_unknown_tool(session: ToolSession):
+    assert "error" in dispatch_tool("no_existe", {}, session)
+
+
+class _Step:
+    def __init__(self, type: str, **kwargs):
+        self.type = type
+        for key, value in kwargs.items():
+            setattr(self, key, value)
+
+    def model_dump(self, exclude_none: bool = True):
+        data = {"type": self.type}
+        for key, value in self.__dict__.items():
+            if key == "type":
+                continue
+            if exclude_none and value is None:
+                continue
+            data[key] = value
+        return data
+
+
+class _Interaction:
+    def __init__(self, steps, output_text: str = ""):
+        self.steps = steps
+        self.output_text = output_text
+
+
+class _FakeInteractions:
+    def __init__(self, script: list):
+        self._script = list(script)
+
+    def create(self, **kwargs):
+        assert kwargs.get("store") is False
+        if not self._script:
+            raise RuntimeError("script vacío")
+        return self._script.pop(0)
+
+
+class _FakeClient:
+    def __init__(self, script: list):
+        self.interactions = _FakeInteractions(script)
+
+
+def test_run_chat_turn_with_tool_then_text():
+    ethanol = "CCO"
+    call = _Step(
+        "function_call",
+        id="call-1",
+        name="show_molecules",
+        arguments={
+            "items": [
+                {"smiles": ethanol, "name": "Etanol", "reason": "Ejemplo del contexto"},
+            ]
+        },
+    )
+    first = _Interaction([call], output_text="")
+    second = _Interaction(
+        [_Step("model_output", content=[{"type": "text", "text": "Acá tenés una opción."}])],
+        output_text="Acá tenés una opción.",
+    )
+    client = _FakeClient([first, second])
+
+    messages = [SimpleNamespace(role="user", content="Proponeme una molécula simple")]
+    context = SimpleNamespace(
+        page="analysis",
+        smiles=ethanol,
+        compound_name="Etanol",
+        risk="BAJO",
+        predictions=None,
+    )
+
+    outcome = run_chat_turn(messages, context, client=client)
+    assert "opción" in outcome.reply.lower() or "Acá" in outcome.reply
+    assert outcome.molecules
+    assert outcome.molecules[0]["href"].startswith("/analyze")
+    assert outcome.model
+
+
+def test_chat_status_and_501_without_key():
+    from viz.app import app
+
+    env = {k: v for k, v in os.environ.items() if k != "GEMINI_API_KEY"}
+    with patch.dict(os.environ, env, clear=True):
+        client = TestClient(app)
+        status = client.get("/api/chat/status")
+        assert status.status_code == 200
+        body = status.json()
+        assert body["available"] is False
+        assert "AIza" not in json.dumps(body)
+
+        res = client.post(
+            "/api/chat",
+            json={
+                "messages": [{"role": "user", "content": "Hola"}],
+                "context": {"page": "home"},
+                "stream": False,
+            },
+        )
+        assert res.status_code == 501
+
+
+def test_chat_status_available_with_key_does_not_leak():
+    from viz.app import app
+
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "AIzaSyShouldNeverAppearInBody999"}, clear=False):
+        client = TestClient(app)
+        status = client.get("/api/chat/status")
+        assert status.status_code == 200
+        assert "AIzaSyShouldNeverAppearInBody999" not in status.text
+        assert status.json()["available"] is True
+
+
+def test_stream_error_sanitizes_secret():
+    from viz.app import app
+
+    async def boom_agen(*args, **kwargs):
+        raise RuntimeError("upstream Authorization: Bearer AIzaSyLeakedKey000111222333")
+        if False:  # pragma: no cover
+            yield {"delta": "x"}
+
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "present-but-secret"}, clear=False), patch(
+        "viz.routes.chat.stream_chat_turn", boom_agen
+    ):
+        client = TestClient(app)
+        with client.stream(
+            "POST",
+            "/api/chat",
+            json={
+                "messages": [{"role": "user", "content": "Hola"}],
+                "context": {"page": "home"},
+                "stream": True,
+            },
+        ) as res:
+            assert res.status_code == 200
+            payload = "".join(res.iter_text())
+        assert "AIzaSyLeakedKey" not in payload
+        assert "present-but-secret" not in payload
+        assert "[DONE]" in payload

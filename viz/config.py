@@ -67,3 +67,45 @@ def viz_host() -> str:
 
 def viz_port() -> int:
     return int(os.environ.get("VIZ_PORT") or _viz_cfg().get("port", 8000))
+
+
+def _chat_cfg() -> dict[str, Any]:
+    return _load_yaml().get("chat", {}) or {}
+
+
+def chat_model() -> str:
+    """Id público del modelo Gemini (nunca un secreto)."""
+    return (
+        os.environ.get("GEMINI_MODEL")
+        or _chat_cfg().get("model")
+        or "gemini-4-neon"
+    )
+
+
+def chat_thinking_level() -> str:
+    level = (
+        os.environ.get("GEMINI_THINKING_LEVEL")
+        or _chat_cfg().get("thinking_level")
+        or "medium"
+    )
+    allowed = {"low", "medium", "high", "xhigh"}
+    return level if level in allowed else "medium"
+
+
+def chat_max_output_tokens() -> int:
+    raw = os.environ.get("GEMINI_MAX_OUTPUT_TOKENS")
+    if raw:
+        try:
+            return max(64, min(int(raw), 65536))
+        except ValueError:
+            pass
+    value = _chat_cfg().get("max_output_tokens", 1024)
+    try:
+        return max(64, min(int(value), 65536))
+    except (TypeError, ValueError):
+        return 1024
+
+
+def gemini_api_key_configured() -> bool:
+    """¿Hay clave en el entorno? No expone el valor."""
+    return bool(os.environ.get("GEMINI_API_KEY", "").strip())

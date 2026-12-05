@@ -48,7 +48,23 @@
    *
    * @typedef {{ messages: ChatMessage[], context: ChatContext, stream: boolean }} ChatRequest
    *
-   * @typedef {{ reply: string, suggestions?: string[], model?: string, demo?: boolean }} ChatResponse
+   * @typedef {{
+   *   name: string,
+   *   family?: string,
+   *   smiles: string,
+   *   reason?: string,
+   *   href: string,
+   *   risk?: string | null,
+   *   top_tasks?: Array<{task: string, probability?: number}> | null
+   * }} MoleculeCard
+   *
+   * @typedef {{
+   *   reply: string,
+   *   suggestions?: string[],
+   *   molecules?: MoleculeCard[],
+   *   model?: string,
+   *   demo?: boolean
+   * }} ChatResponse
    */
 
   /* ======================================================================
@@ -211,8 +227,26 @@
     return {
       reply,
       suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 4) : [],
+      molecules: normalizeMolecules(data.molecules),
       model: data.model,
     };
+  }
+
+  /** @param {unknown} raw @returns {MoleculeCard[]} */
+  function normalizeMolecules(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((m) => m && typeof m === "object" && typeof m.href === "string" && m.href.startsWith("/analyze"))
+      .slice(0, 4)
+      .map((m) => ({
+        name: String(m.name || "Compuesto"),
+        family: String(m.family || ""),
+        smiles: String(m.smiles || ""),
+        reason: String(m.reason || ""),
+        href: String(m.href),
+        risk: m.risk ? String(m.risk) : null,
+        top_tasks: Array.isArray(m.top_tasks) ? m.top_tasks : null,
+      }));
   }
 
   async function readSSE(res, onToken) {
@@ -221,6 +255,7 @@
     let buf = "";
     let reply = "";
     let suggestions = [];
+    let molecules = [];
     let done = false;
 
     function handle(block) {
@@ -241,6 +276,7 @@
       if (obj && typeof obj === "object") {
         if (obj.error) throw new Error(String(obj.error));
         if (Array.isArray(obj.suggestions)) suggestions = obj.suggestions.slice(0, 4);
+        if (Array.isArray(obj.molecules)) molecules = normalizeMolecules(obj.molecules);
         const delta = obj.delta ?? obj.token ?? obj.text ?? obj.content;
         if (typeof delta === "string" && delta) {
           reply += delta;
@@ -264,7 +300,7 @@
     }
     if (buf.trim()) handle(buf);
     if (!reply) throw new Error("El asistente devolvió una respuesta vacía.");
-    return { reply, suggestions };
+    return { reply, suggestions, molecules };
   }
 
   /* ======================================================================
@@ -541,14 +577,61 @@
     return div;
   }
 
+  /**
+   * Tarjetas clicables → /analyze (el href lo arma el backend).
+   * @param {HTMLElement} node
+   * @param {MoleculeCard[]} cards
+   */
+  function appendMoleculeCards(node, cards) {
+    const list = normalizeMolecules(cards);
+    if (!list.length) return;
+    let wrap = node.querySelector(".chat-mol-cards");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "chat-mol-cards";
+      node.appendChild(wrap);
+    } else {
+      wrap.innerHTML = "";
+    }
+    list.forEach((card) => {
+      const a = document.createElement("a");
+      a.className = "chat-mol-card";
+      a.href = card.href;
+      a.rel = "noopener";
+
+      const title = document.createElement("span");
+      title.className = "chat-mol-title";
+      title.textContent = card.name;
+
+      const meta = document.createElement("span");
+      meta.className = "chat-mol-meta";
+      const bits = [];
+      if (card.family) bits.push(card.family);
+      if (card.risk) bits.push(`Riesgo ${card.risk}`);
+      meta.textContent = bits.join(" · ");
+
+      const reason = document.createElement("span");
+      reason.className = "chat-mol-reason";
+      reason.textContent = card.reason || "";
+
+      const cta = document.createElement("span");
+      cta.className = "chat-mol-cta";
+      cta.textContent = "Ver análisis →";
+
+      a.append(title, meta, reason, cta);
+      wrap.appendChild(a);
+    });
+    icons();
+  }
+
   function typingDots(node) {
     node.innerHTML = '<span class="chat-typing" aria-label="El asistente está escribiendo"><i></i><i></i><i></i></span>';
   }
 
   function welcomeText() {
     return readContext().page === "analysis"
-      ? "¡Hola! Soy el asistente de TECNOMOL. Puedo explicarte las predicciones y el mapa de importancia de esta molécula. ¿Qué querés saber?"
-      : "¡Hola! Soy el asistente de TECNOMOL. Puedo ayudarte a entender las predicciones de toxicidad, las 12 dianas Tox21 y los mapas XAI. ¿Por dónde empezamos?";
+      ? "¡Hola! Soy el asistente de TECNOMOL. Puedo explicarte estas predicciones, el mapa XAI o proponerte moléculas relacionadas para analizar. ¿Qué querés saber?"
+      : "¡Hola! Soy el asistente de TECNOMOL. Contame tu caso (cultivo, plaga o familia química) y te propongo moléculas para analizar, o preguntame por dianas Tox21 y XAI.";
   }
 
   function defaultSuggestions() {
@@ -642,6 +725,7 @@
 
       const reply = res.reply || acc;
       node.innerHTML = renderMarkdown(reply);
+      appendMoleculeCards(node, res.molecules || []);
       state.messages.push({ role: "assistant", content: reply });
       saveHistory();
       state.demo = Boolean(res.demo);
